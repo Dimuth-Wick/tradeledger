@@ -444,18 +444,19 @@ function PlanSummary({
           <dt>R:R</dt>
           <dd>{formatRr(p.plannedRr)}</dd>
         </div>
+        {/* Same order as the boxes above: under Stop loss, under Take profit. */}
+        <div>
+          <dt>Loss at stop loss</dt>
+          <dd className={pnlClass(p.lossAtStop)}>
+            {p.lossAtStop === null ? "—" : usd(p.lossAtStop, { round: true })}
+          </dd>
+        </div>
         <div>
           <dt>Profit at take profit</dt>
           <dd className={pnlClass(p.profitAtTarget)}>
             {p.profitAtTarget === null
               ? "—"
               : usd(p.profitAtTarget, { round: true })}
-          </dd>
-        </div>
-        <div>
-          <dt>Loss at stop loss</dt>
-          <dd className={pnlClass(p.lossAtStop)}>
-            {p.lossAtStop === null ? "—" : usd(p.lossAtStop, { round: true })}
           </dd>
         </div>
       </dl>
