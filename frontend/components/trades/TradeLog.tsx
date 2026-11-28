@@ -98,52 +98,64 @@ export default function TradeLog({ version, ...actions }: Props) {
   return (
     <div className="trade-log">
       <div className="filters" role="search">
-        <label>
-          From
-          <input
-            type="date"
-            value={filters.from}
-            onChange={(e) => setFilter("from", e.target.value)}
-          />
-        </label>
-        <label>
-          To
-          <input
-            type="date"
-            value={filters.to}
-            onChange={(e) => setFilter("to", e.target.value)}
-          />
-        </label>
-        <label>
-          Tag
-          <select
-            value={filters.tag}
-            onChange={(e) => setFilter("tag", e.target.value)}
+        <div className="filter-pill">
+          <label>
+            From
+            <input
+              type="date"
+              value={filters.from}
+              onChange={(e) => setFilter("from", e.target.value)}
+            />
+          </label>
+          <label>
+            To
+            <input
+              type="date"
+              value={filters.to}
+              onChange={(e) => setFilter("to", e.target.value)}
+            />
+          </label>
+          <label>
+            Tag
+            <select
+              value={filters.tag}
+              onChange={(e) => setFilter("tag", e.target.value)}
+            >
+              <option value="">Any</option>
+              {tagGroups
+                .filter((g) => g.tags.length > 0)
+                .map((g) => (
+                  <optgroup key={g.id} label={g.name}>
+                    {g.tags.map((t) => (
+                      <option key={t.id} value={String(t.id)}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="pill-go"
+            aria-label="Clear filters"
+            title="Clear filters"
+            disabled={!hasFilters(filters)}
+            onClick={() => {
+              setFilters(EMPTY_FILTERS);
+              setPage(0);
+            }}
           >
-            <option value="">Any</option>
-            {tagGroups
-              .filter((g) => g.tags.length > 0)
-              .map((g) => (
-                <optgroup key={g.id} label={g.name}>
-                  {g.tags.map((t) => (
-                    <option key={t.id} value={String(t.id)}>
-                      {t.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          disabled={!hasFilters(filters)}
-          onClick={() => {
-            setFilters(EMPTY_FILTERS);
-            setPage(0);
-          }}
-        >
-          Clear filters
-        </button>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6L6 18"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
         <button
           type="button"
           disabled={exporting || (result?.total ?? 0) === 0}

@@ -1,20 +1,20 @@
 :root {
-  /* Light: cool mist page, white panels, deep navy ink. */
-  --bg: #eef2f7;
+  /* Light: a calm white canvas, near-black ink, hairline greys. Orange is
+     saved for the main action and highlights. */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f5f7fb;
-  --text: #16233a;
-  --muted: #5d6a7e;
-  --border: #dde4ee;
+  --surface-2: #f7f7f7;
+  --text: #222222;
+  --muted: #6a6a6a;
+  --border: #e6e6e6;
   --accent: #f76707;
   --pos: #0f8a5f;
   --neg: #d2414d;
   --warn: #9a6700;
-  /* Depth by hierarchy: panels lift a little, popups more, tiles none. */
-  --shadow-1:
-    0 1px 2px rgba(22, 35, 58, 0.06), 0 1px 3px rgba(22, 35, 58, 0.04);
-  --shadow-2: 0 10px 30px rgba(22, 35, 58, 0.14);
-  --radius: 12px;
+  /* Soft, wide shadows: cards float a little, popups more. */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 8px 28px rgba(0, 0, 0, 0.14);
+  --radius: 16px;
   /* Second data series (win rate): blue, apart from the orange accent. */
   --series-2: #2a78d6;
   /* Energy: the brand's orange gradient (amber → orange → coral). Fixed,
@@ -44,33 +44,18 @@
    and Light wasn't picked. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #17191d;
-    --surface: #22252b;
-    --surface-2: #1c1f24;
-    --text: #eef1f5;
-    --muted: #9aa3b0;
-    --border: #343944;
+    --bg: #121316;
+    --surface: #1c1e22;
+    --surface-2: #25282d;
+    --text: #f2f2f2;
+    --muted: #a0a0a0;
+    --border: #2f3238;
     --pos: #3fb950;
     --neg: #f85149;
     --warn: #d29922;
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.5);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.25);
+    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.55);
     --energy-glow: rgba(255, 122, 24, 0.09);
-    --series-2: #3987e5;
-    --series-2: #3987e5;
-    --energy-shadow: 0 10px 28px rgba(255, 106, 0, 0.18);
-    --energy-glow: rgba(255, 122, 24, 0.09);
-    --series-2: #3987e5;
-    --series-2: #3987e5;
-    --energy-shadow: 0 10px 28px rgba(255, 106, 0, 0.18);
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.5);
-    --energy-glow: rgba(255, 122, 24, 0.09);
-    --series-2: #3987e5;
-    --series-2: #3987e5;
-    --energy-shadow: 0 10px 28px rgba(255, 106, 0, 0.18);
-    --energy-glow: rgba(255, 122, 24, 0.09);
-    --series-2: #3987e5;
     --series-2: #3987e5;
     --energy-shadow: 0 10px 28px rgba(255, 106, 0, 0.18);
     --handle-filter: invert(1);
@@ -79,17 +64,17 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #17191d;
-  --surface: #22252b;
-  --surface-2: #1c1f24;
-  --text: #eef1f5;
-  --muted: #9aa3b0;
-  --border: #343944;
+  --bg: #121316;
+  --surface: #1c1e22;
+  --surface-2: #25282d;
+  --text: #f2f2f2;
+  --muted: #a0a0a0;
+  --border: #2f3238;
   --pos: #3fb950;
   --neg: #f85149;
   --warn: #d29922;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.55);
   --energy-glow: rgba(255, 122, 24, 0.09);
   --series-2: #3987e5;
   --energy-shadow: 0 10px 28px rgba(255, 106, 0, 0.18);
@@ -100,19 +85,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(
-      1100px 420px at 100% -120px,
-      var(--energy-glow),
-      transparent 70%
-    ),
-    radial-gradient(
-      900px 360px at 0% -160px,
-      color-mix(in srgb, var(--energy-glow) 70%, transparent),
-      transparent 70%
-    ),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
 }
 
 a {
@@ -2880,4 +2853,382 @@ button:active:not(:disabled) {
 
 .restore-confirm p {
   margin: 0 0 4px;
+}
+
+/* ==========================================================================
+   Look and feel (2026-11): a calm white canvas like the best travel and
+   booking sites. Centered menu with small drawn icons and an ink underline,
+   one rounded filter "pill", soft floating cards, bold headings. Orange is
+   kept for the main action. These rules come last on purpose so they win.
+   ========================================================================== */
+
+/* --- Type: bold, dark headings with room around them --- */
+
+h1 {
+  font-size: 1.85em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: 1.3em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 32px 0 14px;
+}
+
+h3 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.page {
+  padding-top: 28px;
+}
+
+/* --- Controls: rounder, quieter; focus in ink like the rest of the text --- */
+
+input,
+select,
+textarea,
+button {
+  border-radius: 10px;
+  border-color: #dddddd;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] button {
+  border-color: var(--border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) input,
+  :root:not([data-theme="light"]) select,
+  :root:not([data-theme="light"]) textarea,
+  :root:not([data-theme="light"]) button {
+    border-color: var(--border);
+  }
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--surface);
+}
+
+button.primary {
+  border: none;
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-weight: 650;
+  box-shadow: none;
+}
+
+button.primary:hover:not(:disabled) {
+  filter: brightness(0.95) saturate(1.05);
+}
+
+:focus-visible {
+  outline-color: var(--text);
+}
+
+/* --- Top bar: logo left, menu centered, round buttons right --- */
+
+.appbar {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+
+.appbar::after {
+  display: none; /* no colored line: the bar stays calm */
+}
+
+.appbar-inner {
+  min-height: 76px;
+}
+
+.brand-name {
+  font-size: 1.15em;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.tabs {
+  justify-content: center;
+  gap: 6px;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 76px;
+  padding: 0 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tabs button.active {
+  color: var(--text);
+}
+
+/* The little pictures grow a touch on hover and on the open page. */
+.tab-icon {
+  flex: none;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tabs button:hover:not(:disabled) .tab-icon {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.tabs button.active .tab-icon {
+  transform: scale(1.06);
+}
+
+.tabs button:not(.active) .tab-icon {
+  filter: saturate(0.75);
+}
+
+/* Ink underline under the open page (it still slides between tabs). */
+.tab-indicator {
+  height: 3px;
+  background: var(--text);
+  clip-path: inset(0 12px);
+}
+
+.appbar button.theme-toggle {
+  width: 42px;
+  height: 42px;
+  border: none;
+  background: var(--surface-2);
+}
+
+.appbar button.theme-toggle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, var(--surface-2));
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+.badge-chip {
+  border: none;
+  background: var(--surface-2);
+  padding: 4px 14px 4px 4px;
+}
+
+.badge-chip:hover,
+.badge-chip.active {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: var(--shadow-1);
+}
+
+/* Narrow windows: icons only, so all pages still fit. */
+@media (max-width: 1180px) {
+  .tabs button span {
+    display: none;
+  }
+
+  .tabs button {
+    padding: 0 10px;
+  }
+}
+
+/* --- The filter pill: one rounded bar with sections, like a search bar --- */
+
+.filters {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.filter-pill {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-1);
+  padding: 6px;
+  transition: background-color 0.2s ease;
+}
+
+/* While you edit one section, the bar dims and that section lifts. */
+.filter-pill:focus-within {
+  background: var(--surface-2);
+}
+
+.filter-pill label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.filter-pill label:hover {
+  background: var(--surface-2);
+}
+
+.filter-pill:focus-within label:hover {
+  background: color-mix(in srgb, var(--text) 6%, var(--surface-2));
+}
+
+.filter-pill label:focus-within {
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+/* Thin dividers between sections (hidden next to a hovered one). */
+.filter-pill label + label::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  height: 56%;
+  width: 1px;
+  background: var(--border);
+}
+
+.filter-pill label:hover::before,
+.filter-pill label:hover + label::before,
+.filter-pill label:focus-within::before,
+.filter-pill label:focus-within + label::before {
+  opacity: 0;
+}
+
+.filter-pill input,
+.filter-pill select {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font-size: 1.22em; /* back to body size inside the small label */
+  font-weight: 400;
+  color: var(--muted);
+  box-shadow: none;
+  min-width: 96px;
+}
+
+.filter-pill input:focus,
+.filter-pill select:focus {
+  box-shadow: none;
+  color: var(--text);
+}
+
+.filter-pill input:hover,
+.filter-pill select:hover {
+  border: none;
+}
+
+/* The round orange button at the end of the pill (clears the filters). */
+.filter-pill button.pill-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--energy);
+  color: #ffffff;
+}
+
+.filter-pill button.pill-go:hover:not(:disabled) {
+  background: var(--energy);
+  filter: brightness(0.95);
+  border: none;
+}
+
+.filter-pill button.pill-go:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* --- Cards: rounder, borderless, softly floating --- */
+
+.card,
+fieldset,
+.widget,
+.modal {
+  border-radius: var(--radius);
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: var(--shadow-1);
+}
+
+.card,
+fieldset {
+  padding: 18px 22px;
+}
+
+.widget {
+  padding: 14px 18px;
+}
+
+.widget-head {
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: 10px;
+}
+
+legend {
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.modal {
+  border-radius: 20px;
+  padding: 22px 26px;
+}
+
+/* KPI tiles: soft grey blocks, no outline. */
+.kpis > div {
+  border: none;
+  border-radius: 12px;
+}
+
+/* Tables: lighter rules, rounder frame. */
+.trade-list {
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Settings menu and badges ladder follow the same shapes. */
+.settings-nav button {
+  border-radius: 10px;
+}
+
+.ladder-step {
+  border-radius: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-icon,
+  .filter-pill,
+  .filter-pill label {
+    transition: none;
+  }
 }

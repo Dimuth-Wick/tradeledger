@@ -4,6 +4,7 @@ import UnsavedProvider from "./components/shared/UnsavedProvider";
 import UpdateDialog from "./components/shared/UpdateDialog";
 import BadgeChip from "./components/shared/BadgeChip";
 import MilestonePopup from "./components/shared/MilestonePopup";
+import TabIcon from "./components/shared/TabIcon";
 import BadgesPage from "./pages/BadgesPage";
 import {
   appVersion,
@@ -118,7 +119,8 @@ function Shell() {
                 aria-current={page === id ? "page" : undefined}
                 onClick={() => openPage(id)}
               >
-                {label}
+                <TabIcon page={id} />
+                <span>{label}</span>
               </button>
             ))}
           </nav>
