@@ -4,6 +4,7 @@ import {
   hasInput,
   toLocalInputValue,
   toPlanInput,
+  toSizeInput,
   toTradeInput,
   withEntryPrice,
   type TradeFormState,
@@ -19,6 +20,35 @@ function filled(overrides: Partial<TradeFormState> = {}): TradeFormState {
     ...overrides,
   };
 }
+
+describe("toSizeInput", () => {
+  it("needs max loss, an entry and a stop", () => {
+    const f = filled({ avgEntry: "100", stopLoss: "94.8", maxLoss: "1.5" });
+    expect(toSizeInput(f)).toEqual({
+      direction: "long",
+      entry: "100",
+      stopLoss: "94.8",
+      maxLoss: "1.5",
+    });
+    expect(toSizeInput({ ...f, maxLoss: "" })).toBeNull();
+    expect(toSizeInput({ ...f, stopLoss: "" })).toBeNull();
+    expect(toSizeInput({ ...f, maxLoss: "abc" })).toBeNull();
+  });
+
+  it("uses the planned entry when it is typed", () => {
+    const f = filled({
+      avgEntry: "100",
+      plannedEntry: "99",
+      stopLoss: "95",
+      maxLoss: "2",
+    });
+    expect(toSizeInput(f)?.entry).toBe("99");
+  });
+
+  it("counts max loss as typed input", () => {
+    expect(hasInput({ ...emptyForm(), maxLoss: "1.5" })).toBe(true);
+  });
+});
 
 describe("hasInput", () => {
   it("ignores the prefilled boxes", () => {

@@ -5,8 +5,11 @@ import {
   createTrade,
   previewPlan,
   previewTrade,
+  sizeForRisk,
   symbolChoices,
   type PlanPreview,
+  type SizeInput,
+  type SizeResult,
   type SymbolChoice,
   type Trade,
 } from "../../connection/backend";
@@ -15,6 +18,7 @@ import {
   emptyForm,
   hasInput,
   toPlanInput,
+  toSizeInput,
   toTradeInput,
   withEntryPrice,
   type TradeFormState,
@@ -30,6 +34,10 @@ type Preview = { key: string } & (
 
 type PlanResult = { key: string } & (
   { ok: true; plan: PlanPreview } | { ok: false; error: string }
+);
+
+type SizingResult = { key: string } & (
+  { ok: true; result: SizeResult } | { ok: false; error: string }
 );
 
 /** The symbol menu's "type your own" entry. */
@@ -106,6 +114,39 @@ export default function TradeForm({ onSaved }: Props) {
     };
   }, [planInput]);
   const currentPlan = plan && plan.key === planKey ? plan : null;
+
+  // Max loss → position size (Rust works it out; it fills the size box).
+  const sizeInput = useMemo(() => toSizeInput(form), [form]);
+  const sizeKey = sizeInput ? JSON.stringify(sizeInput) : null;
+  const [sizing, setSizing] = useState<SizingResult | null>(null);
+  useEffect(() => {
+    if (!sizeKey) return;
+    const input = JSON.parse(sizeKey) as SizeInput;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      sizeForRisk(input).then(
+        (r) => {
+          if (cancelled) return;
+          setSizing({ key: sizeKey, ok: true, result: r });
+          setForm((f) =>
+            f.positionSize === r.positionSize
+              ? f
+              : { ...f, positionSize: r.positionSize },
+          );
+        },
+        (err) =>
+          !cancelled &&
+          setSizing({ key: sizeKey, ok: false, error: String(err) }),
+      );
+    }, PREVIEW_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [sizeKey]);
+  const currentSizing = sizing && sizing.key === sizeKey ? sizing : null;
+  // With a max loss, the position size comes from it (the box is locked).
+  const sizeFromRisk = form.maxLoss.trim() !== "";
 
   const current = preview && preview.key === inputKey ? preview : null;
   // A symbol not in the menu (e.g. a spot pair after switching to futures)
@@ -257,7 +298,16 @@ export default function TradeForm({ onSaved }: Props) {
                 inputMode="decimal"
                 value={form.positionSize}
                 onChange={(e) => set("positionSize", e.target.value)}
-                placeholder="e.g. 500"
+                readOnly={sizeFromRisk}
+                className={sizeFromRisk ? "locked" : undefined}
+                title={
+                  sizeFromRisk
+                    ? "Worked out from Max loss in the risk plan. Clear Max loss to type it."
+                    : undefined
+                }
+                placeholder={
+                  sizeFromRisk ? "worked out from max loss" : "e.g. 500"
+                }
               />
             </label>
             {futures && (
@@ -319,6 +369,44 @@ export default function TradeForm({ onSaved }: Props) {
           <ExitResult hasExit={form.avgExit.trim() !== ""} preview={current} />
 
           <h3 className="form-subhead">Risk plan</h3>
+          <div className="row">
+            <label>
+              Max loss (USDT)
+              <input
+                inputMode="decimal"
+                value={form.maxLoss}
+                onChange={(e) => set("maxLoss", e.target.value)}
+                placeholder="optional, e.g. 1.5"
+              />
+            </label>
+            <label>
+              Loss at stop (incl. 0.1% fee)
+              <input
+                readOnly
+                className="locked"
+                tabIndex={-1}
+                value={
+                  currentSizing?.ok
+                    ? `${currentSizing.result.lossPercent}%`
+                    : ""
+                }
+                placeholder="needs entry and stop loss"
+              />
+            </label>
+          </div>
+          {sizeFromRisk && (
+            <p
+              className={`plan-summary ${
+                currentSizing && !currentSizing.ok ? "status error" : "hint"
+              }`}
+            >
+              {currentSizing && !currentSizing.ok
+                ? currentSizing.error
+                : currentSizing?.ok
+                  ? `Position size set to ${usd(currentSizing.result.positionSize, { sign: false })}, so hitting the stop loses at most ${usd(form.maxLoss.trim(), { sign: false })} including the fee.`
+                  : "Add the entry price and stop loss to work out the position size."}
+            </p>
+          )}
           <div className="row">
             <label>
               Planned entry

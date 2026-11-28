@@ -2,6 +2,7 @@ import type {
   Direction,
   Market,
   PlanInput,
+  SizeInput,
   TradeInput,
 } from "../connection/backend";
 
@@ -28,6 +29,9 @@ export interface TradeFormState {
   leverage: string;
   /** Follows the entry price until the user types a different one. */
   plannedEntry: string;
+  /** Most to lose at the stop (USDT). When set, the position size is
+   *  worked out from it instead of typed. */
+  maxLoss: string;
   stopLoss: string;
   takeProfit: string;
   notes: string;
@@ -58,6 +62,7 @@ export function emptyForm(now: Date = new Date()): TradeFormState {
     avgExit: "",
     leverage: "",
     plannedEntry: "",
+    maxLoss: "",
     stopLoss: "",
     takeProfit: "",
     notes: "",
@@ -74,6 +79,7 @@ export function hasInput(form: TradeFormState): boolean {
     "avgExit",
     "leverage",
     "plannedEntry",
+    "maxLoss",
     "stopLoss",
     "takeProfit",
     "notes",
@@ -179,6 +185,23 @@ export function withEntryPrice(
     avgEntry,
     plannedEntry: follows ? avgEntry : form.plannedEntry,
   };
+}
+
+/** What to ask Rust for the position size, or null unless max loss, an
+ *  entry (planned, else the entry price) and a stop loss are all numbers. */
+export function toSizeInput(form: TradeFormState): SizeInput | null {
+  const num = (raw: string) => {
+    const v = raw.trim();
+    return v !== "" && UNSIGNED.test(v) ? v : null;
+  };
+  const maxLoss = num(form.maxLoss);
+  const entry =
+    form.plannedEntry.trim() === ""
+      ? num(form.avgEntry)
+      : num(form.plannedEntry);
+  const stopLoss = num(form.stopLoss);
+  if (!maxLoss || !entry || !stopLoss) return null;
+  return { direction: form.direction, entry, stopLoss, maxLoss };
 }
 
 /** The risk-plan numbers to ask Rust about, or null when there is nothing

@@ -17,6 +17,7 @@ import {
   backupNow,
   closeTrade,
   previewClose,
+  sizeForRisk,
   restoreBackup,
   exportTradesCsv,
   updatePlaybook,
@@ -171,6 +172,24 @@ describe("trade commands", () => {
       { query: { from: 1, to: 2 } },
     ],
     ["backup_now", () => backupNow("C:/b.zip"), { path: "C:/b.zip" }],
+    [
+      "size_for_risk",
+      () =>
+        sizeForRisk({
+          direction: "long",
+          entry: "100",
+          stopLoss: "94.8",
+          maxLoss: "1.5",
+        }),
+      {
+        input: {
+          direction: "long",
+          entry: "100",
+          stopLoss: "94.8",
+          maxLoss: "1.5",
+        },
+      },
+    ],
     [
       "preview_close",
       () => previewClose(7, { exitPrice: "160", closeTime: 5 }),

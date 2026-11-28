@@ -124,6 +124,53 @@ pub struct PlanPreview {
     pub fees: Option<Decimal>,
 }
 
+/// "How much am I willing to lose?" → position size.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SizeInput {
+    pub direction: Direction,
+    /// Planned entry price.
+    pub entry: Decimal,
+    pub stop_loss: Decimal,
+    /// Most you want to lose if the stop is hit, fees included (USDT).
+    pub max_loss: Decimal,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SizeResult {
+    /// USDT, rounded down to the cent so the loss never exceeds `max_loss`.
+    pub position_size: Decimal,
+    /// Loss at the stop as a percent of the size, the 0.1% fee included
+    /// (e.g. 5.2% move + 0.1% fee = 5.3), 2 decimals.
+    pub loss_percent: Decimal,
+}
+
+/// Position size so that hitting the stop loses `max_loss` after fees:
+/// size × (distance to stop ÷ entry + fee rate) = max loss.
+pub fn size_for_risk(input: &SizeInput) -> Result<SizeResult, TradeError> {
+    if input.entry <= Decimal::ZERO {
+        return Err(invalid("entry price must be greater than 0"));
+    }
+    if input.max_loss <= Decimal::ZERO {
+        return Err(invalid("max loss must be greater than 0"));
+    }
+    let per_unit = risk::risk_per_unit(input.direction, input.entry, input.stop_loss)?;
+    let loss_rate = per_unit / input.entry + FEE_RATE;
+    let size = (input.max_loss / loss_rate)
+        .round_dp_with_strategy(2, RoundingStrategy::ToZero)
+        .normalize();
+    if size <= Decimal::ZERO {
+        return Err(invalid("max loss is too small for this stop"));
+    }
+    Ok(SizeResult {
+        position_size: size,
+        loss_percent: (loss_rate * Decimal::ONE_HUNDRED)
+            .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
+            .normalize(),
+    })
+}
+
 /// Works out R:R and the profit/loss at the target and the stop. Fees are
 /// the same automatic fee a saved trade gets, so the numbers match.
 pub fn plan_preview(input: &PlanInput) -> Result<PlanPreview, TradeError> {
@@ -524,6 +571,65 @@ mod tests {
             notes: "test".into(),
             playbook_id: None,
         }
+    }
+
+    fn sized(dir: Direction, entry: Decimal, stop: Decimal, max: Decimal) -> SizeResult {
+        size_for_risk(&SizeInput {
+            direction: dir,
+            entry,
+            stop_loss: stop,
+            max_loss: max,
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn size_for_risk_matches_the_owners_example() {
+        // Entry 100, stop 94.8 = 5.2% + 0.1% fee = 5.3%; $1.50 ÷ 5.3% = 28.30.
+        let r = sized(Direction::Long, dec!(100), dec!(94.8), dec!(1.5));
+        assert_eq!(r.loss_percent, dec!(5.3));
+        assert_eq!(r.position_size, dec!(28.3));
+    }
+
+    #[test]
+    fn sized_trade_loses_at_most_max_loss_at_the_stop() {
+        // Entry 55, stop 50, max loss 45.95 → about $500 (the plan preview
+        // shows −45.95 for $500).
+        let r = sized(Direction::Long, dec!(55), dec!(50), dec!(45.95));
+        assert_eq!(r.position_size, dec!(499.95));
+        let p = plan_preview(&PlanInput {
+            direction: Direction::Long,
+            entry: dec!(55),
+            stop_loss: Some(dec!(50)),
+            take_profit: None,
+            position_size: Some(r.position_size),
+        })
+        .unwrap();
+        assert!(p.loss_at_stop.unwrap() >= dec!(-45.95));
+
+        // Short: stop above entry.
+        let s = sized(Direction::Short, dec!(200), dec!(210), dec!(10));
+        assert_eq!(s.loss_percent, dec!(5.1)); // 5% + 0.1%
+        assert_eq!(s.position_size, dec!(196.07)); // 10 ÷ 0.051, rounded down
+    }
+
+    #[test]
+    fn size_for_risk_rejects_bad_input() {
+        let bad = |entry, stop, max| {
+            size_for_risk(&SizeInput {
+                direction: Direction::Long,
+                entry,
+                stop_loss: stop,
+                max_loss: max,
+            })
+            .unwrap_err()
+            .to_string()
+        };
+        assert!(bad(dec!(100), dec!(95), dec!(0)).contains("max loss"));
+        assert!(bad(dec!(0), dec!(95), dec!(5)).contains("entry"));
+        // Stop on the wrong side for a long.
+        assert!(!bad(dec!(100), dec!(105), dec!(5)).is_empty());
+        assert!(bad(dec!(100), dec!(95), dec!(0.00001)).contains("too small"));
     }
 
     fn open_long() -> TradeInput {

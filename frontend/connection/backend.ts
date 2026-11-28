@@ -280,6 +280,28 @@ export function updateTrade(
   return invoke<WithId<Trade>>("update_trade", { id, input });
 }
 
+/** Mirrors Rust `trade_entry::SizeInput`. */
+export interface SizeInput {
+  direction: Direction;
+  /** Planned entry price. */
+  entry: Decimal;
+  stopLoss: Decimal;
+  /** Most to lose at the stop, fees included (USDT). */
+  maxLoss: Decimal;
+}
+
+/** Mirrors Rust `trade_entry::SizeResult`. */
+export interface SizeResult {
+  positionSize: Decimal;
+  /** Loss at the stop in percent, 0.1% fee included (e.g. "5.3"). */
+  lossPercent: Decimal;
+}
+
+/** Position size that loses `maxLoss` at the stop (fees included). */
+export function sizeForRisk(input: SizeInput): Promise<SizeResult> {
+  return invoke<SizeResult>("size_for_risk", { input });
+}
+
 /** Mirrors Rust `trade_entry::CloseInput`: both null = reopen. */
 export interface CloseInput {
   exitPrice: Decimal | null;
