@@ -280,6 +280,35 @@ export function updateTrade(
   return invoke<WithId<Trade>>("update_trade", { id, input });
 }
 
+/** Mirrors Rust `trade_entry::EditInput`: a manual trade's main details. */
+export interface EditInput {
+  market: Market;
+  symbol: string;
+  direction: Direction;
+  openTime: TimestampMs;
+  positionSize: Decimal;
+  avgEntry: Decimal;
+  leverage: number | null;
+}
+
+/** The edit box's starting values (size = quantity × entry, from Rust). */
+export function editForm(id: number): Promise<EditInput> {
+  return invoke<EditInput>("edit_form", { id });
+}
+
+/** The trade with these details, not saved (live preview). */
+export function previewEdit(id: number, input: EditInput): Promise<Trade> {
+  return invoke<Trade>("preview_edit", { id, input });
+}
+
+/** Saves new details on a manual trade; profit, fees and R are redone. */
+export function editTrade(
+  id: number,
+  input: EditInput,
+): Promise<WithId<Trade>> {
+  return invoke<WithId<Trade>>("edit_trade", { id, input });
+}
+
 /** Mirrors Rust `trade_entry::SizeInput`. */
 export interface SizeInput {
   direction: Direction;

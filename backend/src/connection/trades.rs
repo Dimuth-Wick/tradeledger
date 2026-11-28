@@ -11,7 +11,7 @@ use crate::features::journal::{self, JournalInput};
 use crate::features::stats::{self, Stats};
 use crate::features::symbols::{self, SymbolChoice};
 use crate::features::trade_entry::{
-    self, CloseInput, PlanInput, PlanPreview, SizeInput, SizeResult, TradeInput,
+    self, CloseInput, EditInput, PlanInput, PlanPreview, SizeInput, SizeResult, TradeInput,
 };
 use crate::features::trade_query::{self, TradePage, TradeQuery};
 use crate::models::{Market, Trade, WithId};
@@ -63,6 +63,25 @@ pub fn update_trade(
     input: TradeInput,
 ) -> Result<WithId<Trade>, String> {
     with_conn(&db, |c| trade_entry::update(c, id, &input))
+}
+
+/// A manual trade's details for the edit box (size = quantity × entry).
+#[tauri::command]
+pub fn edit_form(db: State<'_, Db>, id: i64) -> Result<EditInput, String> {
+    with_conn(&db, |c| trade_entry::edit_form(c, id))
+}
+
+/// The trade with these details, without saving (live preview).
+#[tauri::command]
+pub fn preview_edit(db: State<'_, Db>, id: i64, input: EditInput) -> Result<Trade, String> {
+    with_conn(&db, |c| trade_entry::preview_edit(c, id, &input))
+}
+
+/// Saves new details (market, symbol, side, date, size, entry, leverage)
+/// on a manual trade.
+#[tauri::command]
+pub fn edit_trade(db: State<'_, Db>, id: i64, input: EditInput) -> Result<WithId<Trade>, String> {
+    with_conn(&db, |c| trade_entry::edit(c, id, &input))
 }
 
 /// The trade with this exit applied, without saving (live preview).

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import EditTradeCard from "../components/trades/EditTradeCard";
 import ExitCard from "../components/trades/ExitCard";
 import Notes from "../components/trades/Notes";
 import Screenshots from "../components/trades/Screenshots";
@@ -255,6 +256,8 @@ function Detail({
           cls={pnlClass(shown.rMultiple)}
         />
       </dl>
+
+      {t.isManual && <EditTradeCard trade={t} onSaved={onSaved} />}
 
       {t.isManual && <ExitCard trade={t} onSaved={onSaved} />}
 

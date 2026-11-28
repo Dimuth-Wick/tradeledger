@@ -3225,6 +3225,18 @@ legend {
   border-radius: 14px;
 }
 
+/* "Edit trade details" on a saved trade. */
+.edit-trade-closed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 14px;
+}
+
+.edit-trade .direction {
+  margin-top: 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tab-icon,
   .filter-pill,

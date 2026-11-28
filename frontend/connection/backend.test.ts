@@ -16,6 +16,8 @@ import {
   setTheme,
   backupNow,
   closeTrade,
+  editForm,
+  editTrade,
   previewClose,
   sizeForRisk,
   restoreBackup,
@@ -172,6 +174,32 @@ describe("trade commands", () => {
       { query: { from: 1, to: 2 } },
     ],
     ["backup_now", () => backupNow("C:/b.zip"), { path: "C:/b.zip" }],
+    ["edit_form", () => editForm(7), { id: 7 }],
+    [
+      "edit_trade",
+      () =>
+        editTrade(7, {
+          market: "spot",
+          symbol: "ETHUSDT",
+          direction: "long",
+          openTime: 5,
+          positionSize: "200",
+          avgEntry: "100",
+          leverage: null,
+        }),
+      {
+        id: 7,
+        input: {
+          market: "spot",
+          symbol: "ETHUSDT",
+          direction: "long",
+          openTime: 5,
+          positionSize: "200",
+          avgEntry: "100",
+          leverage: null,
+        },
+      },
+    ],
     [
       "size_for_risk",
       () =>

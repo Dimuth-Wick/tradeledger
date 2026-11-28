@@ -421,6 +421,84 @@ pub fn with_exit(existing: &Trade, exit: &CloseInput) -> Result<Trade, TradeErro
     build_trade(&input, true)
 }
 
+/// What the "Edit trade details" box sends for a saved manual trade. The
+/// exit, plan, notes and funding stay as saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditInput {
+    pub market: Market,
+    pub symbol: String,
+    pub direction: Direction,
+    pub open_time: TimestampMs,
+    /// USDT at entry; the quantity and the 0.1% fee are worked out again.
+    pub position_size: Decimal,
+    pub avg_entry: Decimal,
+    pub leverage: Option<u32>,
+}
+
+/// A saved trade's details as the edit box starts them. The position size
+/// is quantity × entry, to the cent.
+pub fn edit_defaults(t: &Trade) -> EditInput {
+    EditInput {
+        market: t.market,
+        symbol: t.symbol.clone(),
+        direction: t.direction,
+        open_time: t.open_time,
+        position_size: (t.qty * t.avg_entry)
+            .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
+            .normalize(),
+        avg_entry: t.avg_entry,
+        leverage: t.leverage,
+    }
+}
+
+/// The edit box's starting values for trade `id`.
+pub fn edit_form(conn: &Connection, id: i64) -> Result<EditInput, TradeError> {
+    let existing = db::trades::get(conn, id)?.ok_or(TradeError::NotFound(id))?;
+    Ok(edit_defaults(&existing.item))
+}
+
+/// The trade with `edit` applied, recomputed but not saved.
+pub fn with_edit(existing: &Trade, edit: &EditInput) -> Result<Trade, TradeError> {
+    if !existing.is_manual {
+        return Err(invalid(
+            "imported trades come from their fills; merge or split them instead",
+        ));
+    }
+    let mut input = input_from(existing);
+    input.market = edit.market;
+    input.symbol = edit.symbol.clone();
+    input.direction = edit.direction;
+    input.position_size = Some(edit.position_size);
+    input.avg_entry = edit.avg_entry;
+    input.auto_fees = true;
+    // Leverage only exists on futures.
+    input.leverage = match edit.market {
+        Market::Usdm => edit.leverage,
+        Market::Spot => None,
+    };
+    // A trade closed on its own date (the form has no close time) moves
+    // with its date; a trade closed later keeps its close time.
+    if existing.close_time == Some(existing.open_time) {
+        input.close_time = Some(edit.open_time);
+    }
+    input.open_time = edit.open_time;
+    build_trade(&input, true)
+}
+
+/// What `edit` would save, for the live preview.
+pub fn preview_edit(conn: &Connection, id: i64, edit: &EditInput) -> Result<Trade, TradeError> {
+    let existing = db::trades::get(conn, id)?.ok_or(TradeError::NotFound(id))?;
+    with_edit(&existing.item, edit)
+}
+
+/// Saves new details on a manual trade.
+pub fn edit(conn: &Connection, id: i64, edit: &EditInput) -> Result<WithId<Trade>, TradeError> {
+    let trade = preview_edit(conn, id, edit)?;
+    db::trades::update(conn, id, &trade)?;
+    Ok(WithId { id, item: trade })
+}
+
 /// What `close` would save, for the live preview.
 pub fn preview_close(conn: &Connection, id: i64, exit: &CloseInput) -> Result<Trade, TradeError> {
     let existing = db::trades::get(conn, id)?.ok_or(TradeError::NotFound(id))?;
@@ -696,6 +774,125 @@ mod tests {
             close(&conn, 999, &exit(None, None)),
             Err(TradeError::NotFound(999))
         ));
+    }
+
+    fn edit_of(t: &Trade) -> EditInput {
+        EditInput {
+            market: t.market,
+            symbol: t.symbol.clone(),
+            direction: t.direction,
+            open_time: t.open_time,
+            position_size: dec!(200),
+            avg_entry: t.avg_entry,
+            leverage: t.leverage,
+        }
+    }
+
+    #[test]
+    fn edit_recomputes_size_fees_and_pnl() {
+        let conn = open_in_memory().unwrap();
+        let saved = create(&conn, &closed_long()).unwrap(); // 2 @ 100 → 110
+        let e = EditInput {
+            symbol: " ethusdt ".into(),
+            ..edit_of(&saved.item)
+        };
+        let t = edit(&conn, saved.id, &e).unwrap().item;
+        // $200 at 100 = 2 coins; fee 0.1% = 0.2; +10 × 2 = 20 gross.
+        assert_eq!(t.symbol, "ETHUSDT");
+        assert_eq!((t.qty, t.fees), (dec!(2), dec!(0.2)));
+        assert_eq!(t.gross_pnl, dec!(20));
+        assert_eq!(t.net_pnl, dec!(19.7)); // − 0.2 fee − 0.1 funding
+        // Exit, plan and notes stay.
+        assert_eq!(t.avg_exit, Some(dec!(110)));
+        assert_eq!((t.stop_loss, t.notes.as_str()), (Some(dec!(95)), "test"));
+        assert_eq!(db::trades::get(&conn, saved.id).unwrap().unwrap().item, t);
+    }
+
+    #[test]
+    fn edit_to_spot_drops_leverage() {
+        let conn = open_in_memory().unwrap();
+        let saved = create(&conn, &open_long()).unwrap();
+        assert_eq!(saved.item.leverage, Some(5));
+        let e = EditInput {
+            market: Market::Spot,
+            ..edit_of(&saved.item)
+        };
+        let t = edit(&conn, saved.id, &e).unwrap().item;
+        assert_eq!((t.market, t.leverage), (Market::Spot, None));
+    }
+
+    #[test]
+    fn edit_checks_the_plan_against_the_new_side() {
+        // Stop 95 is below entry: fine for a long, wrong for a short.
+        let conn = open_in_memory().unwrap();
+        let saved = create(&conn, &open_long()).unwrap();
+        let e = EditInput {
+            direction: Direction::Short,
+            ..edit_of(&saved.item)
+        };
+        assert!(edit(&conn, saved.id, &e).is_err());
+        // Nothing changed.
+        let still = db::trades::get(&conn, saved.id).unwrap().unwrap().item;
+        assert_eq!(still.direction, Direction::Long);
+    }
+
+    #[test]
+    fn same_day_close_moves_with_the_date() {
+        let conn = open_in_memory().unwrap();
+        let same_day = TradeInput {
+            close_time: Some(1_000),
+            ..closed_long()
+        };
+        let saved = create(&conn, &same_day).unwrap();
+        let e = EditInput {
+            open_time: 9_000,
+            ..edit_of(&saved.item)
+        };
+        let t = edit(&conn, saved.id, &e).unwrap().item;
+        assert_eq!((t.open_time, t.close_time), (9_000, Some(9_000)));
+
+        // A trade closed later keeps its close time (and can't open after it).
+        let later = create(&conn, &closed_long()).unwrap(); // closed at 2_000
+        let too_late = EditInput {
+            open_time: 3_000,
+            ..edit_of(&later.item)
+        };
+        assert!(edit(&conn, later.id, &too_late).is_err());
+    }
+
+    #[test]
+    fn edit_defaults_give_back_the_typed_size() {
+        let conn = open_in_memory().unwrap();
+        // $500 at 150 = 3.33333333 coins; back to $500.00 for the box.
+        // Saved like the new-trade form saves: automatic 0.1% fee.
+        let input = TradeInput {
+            position_size: Some(dec!(500)),
+            auto_fees: true,
+            avg_entry: dec!(150),
+            avg_exit: None,
+            close_time: None,
+            stop_loss: None,
+            take_profit: None,
+            ..closed_long()
+        };
+        let saved = create(&conn, &input).unwrap();
+        let d = edit_form(&conn, saved.id).unwrap();
+        assert_eq!(d.position_size, dec!(500));
+        assert_eq!((d.symbol.as_str(), d.leverage), ("BTCUSDT", Some(5)));
+        // Saving the defaults unchanged changes nothing.
+        assert_eq!(with_edit(&saved.item, &d).unwrap(), saved.item);
+    }
+
+    #[test]
+    fn imported_trades_cannot_be_edited_here() {
+        let mut t = build_trade(&open_long(), false).unwrap();
+        t.is_manual = false;
+        assert!(
+            with_edit(&t, &edit_of(&t))
+                .unwrap_err()
+                .to_string()
+                .contains("imported")
+        );
     }
 
     #[test]
