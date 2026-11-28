@@ -904,6 +904,29 @@ export function listAccentPresets(): Promise<AccentPreset[]> {
   return invoke<AccentPreset[]>("list_accent_presets");
 }
 
+/** Mirrors Rust `vibe::Vibe`: the color mood (backgrounds and glows). */
+export type Vibe =
+  "plain" | "orange" | "purple" | "blue" | "green" | "pink" | "teal";
+
+/** Mirrors Rust `vibe::VibeChoice`. */
+export interface VibeChoice {
+  id: Vibe;
+  name: string;
+  swatch: string;
+}
+
+export function getVibe(): Promise<Vibe> {
+  return invoke<Vibe>("get_vibe");
+}
+
+export function setVibe(vibe: Vibe): Promise<Vibe> {
+  return invoke<Vibe>("set_vibe", { vibe });
+}
+
+export function listVibes(): Promise<VibeChoice[]> {
+  return invoke<VibeChoice[]>("list_vibes");
+}
+
 /** Mirrors Rust `backup::Manifest`: what a backup file holds. */
 export interface BackupManifest {
   app: string;

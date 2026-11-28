@@ -4,6 +4,7 @@ use tauri::State;
 
 use crate::database::Db;
 use crate::features::theme::{self, AccentPreset, Mode, Theme};
+use crate::features::vibe::{self, Vibe, VibeChoice};
 
 #[tauri::command]
 pub fn get_theme(db: State<'_, Db>) -> Result<Theme, String> {
@@ -20,4 +21,22 @@ pub fn set_theme(db: State<'_, Db>, mode: Mode, accent: String) -> Result<Theme,
 #[tauri::command]
 pub fn list_accent_presets() -> Result<Vec<AccentPreset>, String> {
     Ok(theme::PRESETS.to_vec())
+}
+
+/// The color mood (Plain by default).
+#[tauri::command]
+pub fn get_vibe(db: State<'_, Db>) -> Result<Vibe, String> {
+    let conn = db.conn.lock().map_err(|e| e.to_string())?;
+    vibe::load(&conn).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn set_vibe(db: State<'_, Db>, vibe: Vibe) -> Result<Vibe, String> {
+    let conn = db.conn.lock().map_err(|e| e.to_string())?;
+    vibe::save(&conn, vibe).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn list_vibes() -> Result<Vec<VibeChoice>, String> {
+    Ok(vibe::CHOICES.to_vec())
 }

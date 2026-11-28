@@ -47,3 +47,5 @@ pub mod trade_entry;
 pub mod trade_query;
 /// The safety backup made before an app update installs.
 pub mod updates;
+/// The color mood: Plain, Orange, Purple, … (backgrounds and glows only).
+pub mod vibe;

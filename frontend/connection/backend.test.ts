@@ -18,6 +18,7 @@ import {
   closeTrade,
   editForm,
   editTrade,
+  setVibe,
   previewClose,
   sizeForRisk,
   restoreBackup,
@@ -175,6 +176,7 @@ describe("trade commands", () => {
     ],
     ["backup_now", () => backupNow("C:/b.zip"), { path: "C:/b.zip" }],
     ["edit_form", () => editForm(7), { id: 7 }],
+    ["set_vibe", () => setVibe("purple"), { vibe: "purple" }],
     [
       "edit_trade",
       () =>

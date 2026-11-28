@@ -3260,52 +3260,290 @@ legend {
 }
 
 /* ==========================================================================
-   Orange vibe (2026-11): warm light and orange accents around the content.
-   Text keeps its colors (ink, green profit, red loss); only backgrounds,
-   lines, highlights and hover glows turn orange.
+   Vibe (Settings → Appearance → Vibe): a color mood for backgrounds, lines,
+   tile tints and hover glows. Text keeps its colors (ink, green profit, red
+   loss). <html data-vibe="plain|orange|purple|…"> comes from Rust; Plain
+   is the default and adds nothing.
    ========================================================================== */
 
+/* Plain: no tint, no glow (the values the rules below fall back to). */
 :root {
-  --warm-1: #fff7f0; /* page tint */
-  --warm-2: #fff1e4; /* tiles and hovers */
-  --warm-line: #ffd9b8; /* orange hairlines */
-  --warm-glow: 0 10px 30px rgba(255, 112, 20, 0.16);
+  --vibe-glow-a: transparent;
+  --vibe-glow-b: transparent;
+  --vibe-tint: var(--bg);
+  --vibe-tile: var(--surface-2);
+  --vibe-line: var(--border);
+  --vibe-wash: transparent;
+  --vibe-grad: var(--text);
+  --vibe-shadow: var(--shadow-1);
+  --vibe-line-shadow: none;
+  --vibe-select: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-:root[data-theme="dark"] {
-  --warm-1: #17130f;
-  --warm-2: #2a2016;
-  --warm-line: #5a3a1e;
-  --warm-glow: 0 10px 30px rgba(255, 112, 20, 0.14);
+:root[data-vibe="orange"] {
+  --vibe-glow-a: rgba(255, 140, 40, 0.22);
+  --vibe-glow-b: rgba(255, 190, 70, 0.18);
+  --vibe-tint: #fff7f0;
+  --vibe-tile: #fff1e4;
+  --vibe-line: #ffd9b8;
+  --vibe-wash: color-mix(in srgb, #fff1e4 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #ffb020 0%, #ff7a18 48%, #ff4d4d 100%);
+  --vibe-shadow: 0 10px 30px rgba(255, 140, 40, 0.16);
+  --vibe-line-shadow: 0 2px 12px rgba(255, 140, 40, 0.35);
+  --vibe-select: rgba(255, 140, 40, 0.28);
+}
+
+:root[data-vibe="orange"][data-theme="dark"] {
+  --vibe-glow-a: rgba(255, 140, 40, 0.14);
+  --vibe-glow-b: rgba(255, 190, 70, 0.1);
+  --vibe-tint: #17130f;
+  --vibe-tile: #2a2016;
+  --vibe-line: #5a3a1e;
+  --vibe-wash: color-mix(in srgb, #2a2016 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #ffb020 0%, #ff7a18 48%, #ff4d4d 100%);
+  --vibe-shadow: 0 10px 30px rgba(255, 140, 40, 0.14);
+  --vibe-line-shadow: 0 2px 12px rgba(255, 140, 40, 0.3);
+  --vibe-select: rgba(255, 140, 40, 0.32);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --warm-1: #17130f;
-    --warm-2: #2a2016;
-    --warm-line: #5a3a1e;
-    --warm-glow: 0 10px 30px rgba(255, 112, 20, 0.14);
+  :root[data-vibe="orange"]:not([data-theme="light"]) {
+    --vibe-glow-a: rgba(255, 140, 40, 0.14);
+    --vibe-glow-b: rgba(255, 190, 70, 0.1);
+    --vibe-tint: #17130f;
+    --vibe-tile: #2a2016;
+    --vibe-line: #5a3a1e;
+    --vibe-wash: color-mix(in srgb, #2a2016 55%, transparent);
+    --vibe-grad: linear-gradient(135deg, #ffb020 0%, #ff7a18 48%, #ff4d4d 100%);
+    --vibe-shadow: 0 10px 30px rgba(255, 140, 40, 0.14);
+    --vibe-line-shadow: 0 2px 12px rgba(255, 140, 40, 0.3);
+    --vibe-select: rgba(255, 140, 40, 0.32);
   }
 }
 
-/* A warm sunrise behind every page. */
+:root[data-vibe="purple"] {
+  --vibe-glow-a: rgba(140, 90, 255, 0.22);
+  --vibe-glow-b: rgba(205, 120, 255, 0.18);
+  --vibe-tint: #f8f5ff;
+  --vibe-tile: #f1ebff;
+  --vibe-line: #dccfff;
+  --vibe-wash: color-mix(in srgb, #f1ebff 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #c39bff 0%, #7c4dff 50%, #d24dff 100%);
+  --vibe-shadow: 0 10px 30px rgba(140, 90, 255, 0.16);
+  --vibe-line-shadow: 0 2px 12px rgba(140, 90, 255, 0.35);
+  --vibe-select: rgba(140, 90, 255, 0.28);
+}
+
+:root[data-vibe="purple"][data-theme="dark"] {
+  --vibe-glow-a: rgba(140, 90, 255, 0.14);
+  --vibe-glow-b: rgba(205, 120, 255, 0.1);
+  --vibe-tint: #14121a;
+  --vibe-tile: #221c30;
+  --vibe-line: #43356a;
+  --vibe-wash: color-mix(in srgb, #221c30 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #c39bff 0%, #7c4dff 50%, #d24dff 100%);
+  --vibe-shadow: 0 10px 30px rgba(140, 90, 255, 0.14);
+  --vibe-line-shadow: 0 2px 12px rgba(140, 90, 255, 0.3);
+  --vibe-select: rgba(140, 90, 255, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-vibe="purple"]:not([data-theme="light"]) {
+    --vibe-glow-a: rgba(140, 90, 255, 0.14);
+    --vibe-glow-b: rgba(205, 120, 255, 0.1);
+    --vibe-tint: #14121a;
+    --vibe-tile: #221c30;
+    --vibe-line: #43356a;
+    --vibe-wash: color-mix(in srgb, #221c30 55%, transparent);
+    --vibe-grad: linear-gradient(135deg, #c39bff 0%, #7c4dff 50%, #d24dff 100%);
+    --vibe-shadow: 0 10px 30px rgba(140, 90, 255, 0.14);
+    --vibe-line-shadow: 0 2px 12px rgba(140, 90, 255, 0.3);
+    --vibe-select: rgba(140, 90, 255, 0.32);
+  }
+}
+
+:root[data-vibe="blue"] {
+  --vibe-glow-a: rgba(60, 140, 255, 0.22);
+  --vibe-glow-b: rgba(90, 205, 255, 0.18);
+  --vibe-tint: #f3f8ff;
+  --vibe-tile: #e8f1ff;
+  --vibe-line: #c9defc;
+  --vibe-wash: color-mix(in srgb, #e8f1ff 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #7cc4ff 0%, #2f6fe0 50%, #5b4dff 100%);
+  --vibe-shadow: 0 10px 30px rgba(60, 140, 255, 0.16);
+  --vibe-line-shadow: 0 2px 12px rgba(60, 140, 255, 0.35);
+  --vibe-select: rgba(60, 140, 255, 0.28);
+}
+
+:root[data-vibe="blue"][data-theme="dark"] {
+  --vibe-glow-a: rgba(60, 140, 255, 0.14);
+  --vibe-glow-b: rgba(90, 205, 255, 0.1);
+  --vibe-tint: #10141b;
+  --vibe-tile: #182230;
+  --vibe-line: #2b4466;
+  --vibe-wash: color-mix(in srgb, #182230 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #7cc4ff 0%, #2f6fe0 50%, #5b4dff 100%);
+  --vibe-shadow: 0 10px 30px rgba(60, 140, 255, 0.14);
+  --vibe-line-shadow: 0 2px 12px rgba(60, 140, 255, 0.3);
+  --vibe-select: rgba(60, 140, 255, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-vibe="blue"]:not([data-theme="light"]) {
+    --vibe-glow-a: rgba(60, 140, 255, 0.14);
+    --vibe-glow-b: rgba(90, 205, 255, 0.1);
+    --vibe-tint: #10141b;
+    --vibe-tile: #182230;
+    --vibe-line: #2b4466;
+    --vibe-wash: color-mix(in srgb, #182230 55%, transparent);
+    --vibe-grad: linear-gradient(135deg, #7cc4ff 0%, #2f6fe0 50%, #5b4dff 100%);
+    --vibe-shadow: 0 10px 30px rgba(60, 140, 255, 0.14);
+    --vibe-line-shadow: 0 2px 12px rgba(60, 140, 255, 0.3);
+    --vibe-select: rgba(60, 140, 255, 0.32);
+  }
+}
+
+:root[data-vibe="green"] {
+  --vibe-glow-a: rgba(40, 190, 120, 0.22);
+  --vibe-glow-b: rgba(150, 220, 90, 0.18);
+  --vibe-tint: #f2fbf6;
+  --vibe-tile: #e5f6ec;
+  --vibe-line: #bfe8cf;
+  --vibe-wash: color-mix(in srgb, #e5f6ec 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #9be37f 0%, #1fb978 50%, #0f8b8d 100%);
+  --vibe-shadow: 0 10px 30px rgba(40, 190, 120, 0.16);
+  --vibe-line-shadow: 0 2px 12px rgba(40, 190, 120, 0.35);
+  --vibe-select: rgba(40, 190, 120, 0.28);
+}
+
+:root[data-vibe="green"][data-theme="dark"] {
+  --vibe-glow-a: rgba(40, 190, 120, 0.14);
+  --vibe-glow-b: rgba(150, 220, 90, 0.1);
+  --vibe-tint: #0f1712;
+  --vibe-tile: #17261d;
+  --vibe-line: #2a4a36;
+  --vibe-wash: color-mix(in srgb, #17261d 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #9be37f 0%, #1fb978 50%, #0f8b8d 100%);
+  --vibe-shadow: 0 10px 30px rgba(40, 190, 120, 0.14);
+  --vibe-line-shadow: 0 2px 12px rgba(40, 190, 120, 0.3);
+  --vibe-select: rgba(40, 190, 120, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-vibe="green"]:not([data-theme="light"]) {
+    --vibe-glow-a: rgba(40, 190, 120, 0.14);
+    --vibe-glow-b: rgba(150, 220, 90, 0.1);
+    --vibe-tint: #0f1712;
+    --vibe-tile: #17261d;
+    --vibe-line: #2a4a36;
+    --vibe-wash: color-mix(in srgb, #17261d 55%, transparent);
+    --vibe-grad: linear-gradient(135deg, #9be37f 0%, #1fb978 50%, #0f8b8d 100%);
+    --vibe-shadow: 0 10px 30px rgba(40, 190, 120, 0.14);
+    --vibe-line-shadow: 0 2px 12px rgba(40, 190, 120, 0.3);
+    --vibe-select: rgba(40, 190, 120, 0.32);
+  }
+}
+
+:root[data-vibe="pink"] {
+  --vibe-glow-a: rgba(255, 90, 150, 0.22);
+  --vibe-glow-b: rgba(255, 150, 120, 0.18);
+  --vibe-tint: #fff4f8;
+  --vibe-tile: #ffe8f0;
+  --vibe-line: #ffc9dc;
+  --vibe-wash: color-mix(in srgb, #ffe8f0 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #ffa3c4 0%, #ff4d8d 50%, #ff7a59 100%);
+  --vibe-shadow: 0 10px 30px rgba(255, 90, 150, 0.16);
+  --vibe-line-shadow: 0 2px 12px rgba(255, 90, 150, 0.35);
+  --vibe-select: rgba(255, 90, 150, 0.28);
+}
+
+:root[data-vibe="pink"][data-theme="dark"] {
+  --vibe-glow-a: rgba(255, 90, 150, 0.14);
+  --vibe-glow-b: rgba(255, 150, 120, 0.1);
+  --vibe-tint: #1a1115;
+  --vibe-tile: #2c1a22;
+  --vibe-line: #5a2c40;
+  --vibe-wash: color-mix(in srgb, #2c1a22 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #ffa3c4 0%, #ff4d8d 50%, #ff7a59 100%);
+  --vibe-shadow: 0 10px 30px rgba(255, 90, 150, 0.14);
+  --vibe-line-shadow: 0 2px 12px rgba(255, 90, 150, 0.3);
+  --vibe-select: rgba(255, 90, 150, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-vibe="pink"]:not([data-theme="light"]) {
+    --vibe-glow-a: rgba(255, 90, 150, 0.14);
+    --vibe-glow-b: rgba(255, 150, 120, 0.1);
+    --vibe-tint: #1a1115;
+    --vibe-tile: #2c1a22;
+    --vibe-line: #5a2c40;
+    --vibe-wash: color-mix(in srgb, #2c1a22 55%, transparent);
+    --vibe-grad: linear-gradient(135deg, #ffa3c4 0%, #ff4d8d 50%, #ff7a59 100%);
+    --vibe-shadow: 0 10px 30px rgba(255, 90, 150, 0.14);
+    --vibe-line-shadow: 0 2px 12px rgba(255, 90, 150, 0.3);
+    --vibe-select: rgba(255, 90, 150, 0.32);
+  }
+}
+
+:root[data-vibe="teal"] {
+  --vibe-glow-a: rgba(20, 180, 190, 0.22);
+  --vibe-glow-b: rgba(80, 215, 170, 0.18);
+  --vibe-tint: #f1fbfb;
+  --vibe-tile: #e3f6f5;
+  --vibe-line: #bfe6e4;
+  --vibe-wash: color-mix(in srgb, #e3f6f5 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #7fe3d2 0%, #0fb5b5 50%, #2f8fe0 100%);
+  --vibe-shadow: 0 10px 30px rgba(20, 180, 190, 0.16);
+  --vibe-line-shadow: 0 2px 12px rgba(20, 180, 190, 0.35);
+  --vibe-select: rgba(20, 180, 190, 0.28);
+}
+
+:root[data-vibe="teal"][data-theme="dark"] {
+  --vibe-glow-a: rgba(20, 180, 190, 0.14);
+  --vibe-glow-b: rgba(80, 215, 170, 0.1);
+  --vibe-tint: #0f1717;
+  --vibe-tile: #162828;
+  --vibe-line: #245050;
+  --vibe-wash: color-mix(in srgb, #162828 55%, transparent);
+  --vibe-grad: linear-gradient(135deg, #7fe3d2 0%, #0fb5b5 50%, #2f8fe0 100%);
+  --vibe-shadow: 0 10px 30px rgba(20, 180, 190, 0.14);
+  --vibe-line-shadow: 0 2px 12px rgba(20, 180, 190, 0.3);
+  --vibe-select: rgba(20, 180, 190, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-vibe="teal"]:not([data-theme="light"]) {
+    --vibe-glow-a: rgba(20, 180, 190, 0.14);
+    --vibe-glow-b: rgba(80, 215, 170, 0.1);
+    --vibe-tint: #0f1717;
+    --vibe-tile: #162828;
+    --vibe-line: #245050;
+    --vibe-wash: color-mix(in srgb, #162828 55%, transparent);
+    --vibe-grad: linear-gradient(135deg, #7fe3d2 0%, #0fb5b5 50%, #2f8fe0 100%);
+    --vibe-shadow: 0 10px 30px rgba(20, 180, 190, 0.14);
+    --vibe-line-shadow: 0 2px 12px rgba(20, 180, 190, 0.3);
+    --vibe-select: rgba(20, 180, 190, 0.32);
+  }
+}
+
+/* A soft sunrise of the vibe color behind every page. */
 body {
   background:
     radial-gradient(
       1200px 520px at 85% -180px,
-      rgba(255, 140, 40, 0.22),
+      var(--vibe-glow-a),
       transparent 70%
     ),
     radial-gradient(
       900px 420px at 0% -160px,
-      rgba(255, 190, 70, 0.18),
+      var(--vibe-glow-b),
       transparent 70%
     ),
-    linear-gradient(180deg, var(--warm-1) 0%, var(--bg) 520px);
+    linear-gradient(180deg, var(--vibe-tint) 0%, var(--bg) 520px);
   background-attachment: fixed;
 }
 
-/* Top bar: a glowing orange line underneath, orange underline on the tab. */
+/* Top bar: a glowing line underneath and the vibe underline on the tab. */
 .appbar {
   background: color-mix(in srgb, var(--surface) 88%, transparent);
 }
@@ -3314,33 +3552,34 @@ body {
   display: block;
   height: 3px;
   bottom: -2px;
-  background: var(--energy);
-  box-shadow: 0 2px 12px rgba(255, 106, 0, 0.35);
+  background: var(--vibe-grad);
+  box-shadow: var(--vibe-line-shadow);
+}
+
+:root[data-vibe="plain"] .appbar::after,
+:root:not([data-vibe]) .appbar::after {
+  display: none;
 }
 
 .tab-indicator {
-  background: var(--energy);
+  background: var(--vibe-grad);
   height: 4px;
-  box-shadow: 0 -2px 10px rgba(255, 106, 0, 0.35);
-}
-
-.tabs button:hover:not(:disabled) .tab-icon {
-  filter: drop-shadow(0 3px 6px rgba(255, 106, 0, 0.35));
+  box-shadow: var(--vibe-line-shadow);
 }
 
 .appbar button.theme-toggle,
 .badge-chip {
-  background: var(--warm-2);
+  background: var(--vibe-tile);
 }
 
-/* Cards: an orange thread across the top and a warm glow on hover. */
+/* Cards: vibe edge, a faint wash across the top, a glow on hover. */
 .card,
 fieldset,
 .widget {
-  border-color: var(--warm-line);
+  border-color: var(--vibe-line);
   background-image: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--warm-2) 55%, transparent) 0,
+    var(--vibe-wash) 0,
     transparent 90px
   );
   transition:
@@ -3351,10 +3590,10 @@ fieldset,
 .widget:hover,
 .card:hover,
 fieldset:hover {
-  box-shadow: var(--warm-glow);
+  box-shadow: var(--vibe-shadow);
 }
 
-/* Section titles get a small orange pill in front. */
+/* Section titles get a small pill in the vibe color (not with Plain). */
 .widget-head::before,
 legend::before,
 .card > h2:first-child::before,
@@ -3365,12 +3604,22 @@ legend::before,
   height: 0.95em;
   margin-right: 9px;
   border-radius: 3px;
-  background: var(--energy);
+  background: var(--vibe-grad);
   vertical-align: -0.12em;
 }
 
-/* The widget title row is a flex row: keep the pill and title together on
-   the left, and the "drag to move" hint on the right. */
+:root[data-vibe="plain"] .widget-head::before,
+:root[data-vibe="plain"] legend::before,
+:root[data-vibe="plain"] .card > h2:first-child::before,
+:root[data-vibe="plain"] .card > h3:first-child::before,
+:root:not([data-vibe]) .widget-head::before,
+:root:not([data-vibe]) legend::before,
+:root:not([data-vibe]) .card > h2:first-child::before,
+:root:not([data-vibe]) .card > h3:first-child::before {
+  display: none;
+}
+
+/* The widget title row: pill and title on the left, drag hint right. */
 .widget-head {
   justify-content: flex-start;
   align-items: center;
@@ -3384,32 +3633,32 @@ legend::before,
   margin-left: auto;
 }
 
-/* Number tiles sit on peach instead of grey. */
+/* Number tiles sit on the vibe tint. */
 .kpis > div,
 .plan-summary dl > div,
 .exit-result > div {
-  background: var(--warm-2);
+  background: var(--vibe-tile);
 }
 
-/* Filter pill: warm border, orange glow while you edit it. */
+/* Filter pill: vibe border, glow while you edit it. */
 .filter-pill {
-  border-color: var(--warm-line);
+  border-color: var(--vibe-line);
 }
 
 .filter-pill:focus-within {
-  background: var(--warm-2);
-  box-shadow: var(--warm-glow);
+  background: var(--vibe-tile);
+  box-shadow: var(--vibe-shadow);
 }
 
 .filter-pill label:hover {
-  background: var(--warm-2);
+  background: var(--vibe-tile);
 }
 
 .filter-pill label + label::before {
-  background: var(--warm-line);
+  background: var(--vibe-line);
 }
 
-/* Inputs and buttons: orange focus ring and hover edge. */
+/* Inputs and buttons: accent focus ring and hover edge. */
 input:focus,
 select:focus,
 textarea:focus {
@@ -3423,36 +3672,93 @@ textarea:focus {
 
 button:hover:not(:disabled) {
   border-color: var(--accent);
-  background: var(--warm-2);
+  background: var(--vibe-tile);
 }
 
 button.primary {
   box-shadow: var(--energy-shadow);
 }
 
-/* Tables: peach header row and a warm hover on rows. */
+/* Tables: tinted header row and a soft hover on rows. */
 .trade-list thead th {
-  background: var(--warm-2);
+  background: var(--vibe-tile);
 }
 
 .trade-list tbody tr:hover > td {
-  background: color-mix(in srgb, var(--warm-2) 70%, transparent);
+  background: color-mix(in srgb, var(--vibe-tile) 70%, transparent);
 }
 
-/* Settings menu and the badges ladder: orange for the open item. */
 .settings-nav button.active {
-  background: var(--warm-2);
+  background: var(--vibe-tile);
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* Selected text and scrollbars in the brand color. */
 ::selection {
-  background: rgba(255, 122, 24, 0.28);
+  background: var(--vibe-select);
 }
 
 * {
   scrollbar-color: color-mix(in srgb, var(--accent) 55%, var(--border))
     transparent;
+}
+
+/* The Vibe picker in Settings: a pill per mood with its color dot. */
+.vibe-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vibe-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+}
+
+.vibe-choice[aria-pressed="true"] {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+  font-weight: 650;
+}
+
+.vibe-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.vibe-orange .vibe-dot {
+  background: linear-gradient(135deg, #ffb020 0%, #ff7a18 48%, #ff4d4d 100%);
+  border-color: transparent;
+}
+
+.vibe-purple .vibe-dot {
+  background: linear-gradient(135deg, #c39bff 0%, #7c4dff 50%, #d24dff 100%);
+  border-color: transparent;
+}
+
+.vibe-blue .vibe-dot {
+  background: linear-gradient(135deg, #7cc4ff 0%, #2f6fe0 50%, #5b4dff 100%);
+  border-color: transparent;
+}
+
+.vibe-green .vibe-dot {
+  background: linear-gradient(135deg, #9be37f 0%, #1fb978 50%, #0f8b8d 100%);
+  border-color: transparent;
+}
+
+.vibe-pink .vibe-dot {
+  background: linear-gradient(135deg, #ffa3c4 0%, #ff4d8d 50%, #ff7a59 100%);
+  border-color: transparent;
+}
+
+.vibe-teal .vibe-dot {
+  background: linear-gradient(135deg, #7fe3d2 0%, #0fb5b5 50%, #2f8fe0 100%);
+  border-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
