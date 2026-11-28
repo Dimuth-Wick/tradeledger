@@ -2734,26 +2734,49 @@ button:active:not(:disabled) {
   margin-bottom: 2px;
 }
 
-.equity-stack {
+/* Equity (wider) and the running win rate, side by side. On a narrow
+   widget they stack again. */
+.widget-body:has(.equity-pair) {
+  container-type: inline-size;
+}
+
+.equity-pair {
   flex: 1;
   min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 28px;
+}
+
+.equity-panel {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
-.widget-body .equity-stack .chart.equity-main {
-  flex: 2.2;
-}
-
-.widget-body .equity-stack .chart.equity-winrate {
+.widget-body .equity-panel .chart {
   flex: 1;
+  min-height: 0;
+}
+
+@container (max-width: 720px) {
+  .equity-pair {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+.winrate-head.equity-head strong {
+  color: var(--accent);
 }
 
 .winrate-head {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 10px 0 2px;
+  margin: 0 0 6px;
   padding-left: 64px; /* lines up with the plot, past the y-axis labels */
   font-size: 0.85em;
   color: var(--muted);
