@@ -226,6 +226,15 @@ export function dailyRows(s: Stats): DailyRow[] {
   }));
 }
 
+/** How many days the equity and win-rate charts show without a date filter. */
+export const RECENT_DAYS = 30;
+
+/** The last `days` days (rows are one per day, oldest first). Equity and win
+ *  rate stay running totals, so the values are the real ones on each day. */
+export function lastDays<T>(rows: T[], days: number = RECENT_DAYS): T[] {
+  return rows.length > days ? rows.slice(rows.length - days) : rows;
+}
+
 /** A chart row. Numbers are for drawing only; text keeps Rust's exact value. */
 export interface CurveRow {
   /** Trade number in close order; 0 = the starting point. */

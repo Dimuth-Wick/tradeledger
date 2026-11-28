@@ -16,7 +16,8 @@ import { pnlClass, usd, usdTick } from "../../logic/format";
 import { dayTitle } from "../../logic/calendar";
 
 /** Both charts share these so their plot areas line up exactly. */
-const MARGIN = { top: 8, right: 16, bottom: 0, left: 0 };
+/** Right margin leaves room for the last date label. */
+const MARGIN = { top: 8, right: 28, bottom: 0, left: 0 };
 const Y_WIDTH = 64;
 /** Hovering one chart shows the same day on the other. */
 const SYNC = "daily";
@@ -28,7 +29,14 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
  * on the same dates. Two charts, not one with two y-axes: dollars and
  * percent don't share a scale, and a second axis invents crossings.
  */
-export default function EquityChart({ rows }: { rows: DailyRow[] }) {
+export default function EquityChart({
+  rows,
+  span,
+}: {
+  rows: DailyRow[];
+  /** What the dates cover, e.g. "last 30 days". */
+  span: string;
+}) {
   if (rows.length === 0) {
     return <p className="chart-empty">No closed trades yet.</p>;
   }
@@ -41,7 +49,9 @@ export default function EquityChart({ rows }: { rows: DailyRow[] }) {
         <div className="winrate-head equity-head">
           <span>Equity</span>
           <strong>{usd(last.equityText, { round: true })}</strong>
-          <span className="muted">at {dayTitle(last.date)}</span>
+          <span className="muted">
+            at {dayTitle(last.date)} · {span}
+          </span>
         </div>
         <div
           className="chart equity-main"

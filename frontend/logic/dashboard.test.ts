@@ -9,6 +9,7 @@ import {
   dashQuery,
   formatHold,
   kpis,
+  lastDays,
   outcomeRows,
   presetRange,
   rRows,
@@ -110,6 +111,18 @@ const stats: Stats = {
     ],
   },
 };
+
+describe("lastDays", () => {
+  it("keeps the newest days", () => {
+    const days = Array.from({ length: 45 }, (_, i) => i);
+    const recent = lastDays(days);
+    expect(recent).toHaveLength(30);
+    expect(recent[0]).toBe(15);
+    expect(recent[29]).toBe(44);
+    expect(lastDays([1, 2, 3])).toEqual([1, 2, 3]);
+    expect(lastDays(days, 7)).toEqual([38, 39, 40, 41, 42, 43, 44]);
+  });
+});
 
 describe("breakdown rows", () => {
   it("shapes bars with tone and summary", () => {

@@ -2734,18 +2734,16 @@ button:active:not(:disabled) {
   margin-bottom: 2px;
 }
 
-/* Equity (wider) and the running win rate, side by side. On a narrow
-   widget they stack again. */
-.widget-body:has(.equity-pair) {
-  container-type: inline-size;
-}
-
+/* Equity and the running win rate, side by side, half each. The chart
+   boxes clip, so a redraw can never push out a scrollbar (which would
+   resize them and start the redraw again). */
 .equity-pair {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 28px;
+  overflow: hidden;
 }
 
 .equity-panel {
@@ -2758,14 +2756,7 @@ button:active:not(:disabled) {
 .widget-body .equity-panel .chart {
   flex: 1;
   min-height: 0;
-}
-
-@container (max-width: 720px) {
-  .equity-pair {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 10px;
-  }
+  overflow: hidden;
 }
 
 .winrate-head.equity-head strong {

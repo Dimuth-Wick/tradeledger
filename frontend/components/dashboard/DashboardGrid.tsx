@@ -11,6 +11,8 @@ import {
   curveRows,
   dailyRows,
   kpis,
+  lastDays,
+  RECENT_DAYS,
   rRows,
   sliceRows,
   type DashFilters,
@@ -56,7 +58,12 @@ export default function DashboardGrid({
 }: Props) {
   const { width, containerRef, mounted } = useContainerWidth();
   const rows = useMemo(() => curveRows(stats), [stats]);
-  const days = useMemo(() => dailyRows(stats), [stats]);
+  // Without a chosen date range, the daily charts show the last 30 days.
+  const ranged = filters.from !== "" || filters.to !== "";
+  const days = useMemo(() => {
+    const all = dailyRows(stats);
+    return ranged ? all : lastDays(all);
+  }, [stats, ranged]);
   const b = stats.breakdown;
 
   function body(id: string) {
@@ -64,7 +71,12 @@ export default function DashboardGrid({
       case "kpis":
         return <KpiTiles items={kpis(stats)} />;
       case "equity":
-        return <EquityChart rows={days} />;
+        return (
+          <EquityChart
+            rows={days}
+            span={ranged ? "chosen dates" : `last ${RECENT_DAYS} days`}
+          />
+        );
       case "pnl-bars":
         return <PnlBars rows={rows} />;
       case "r-dist":
