@@ -3258,3 +3258,207 @@ legend {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Orange vibe (2026-11): warm light and orange accents around the content.
+   Text keeps its colors (ink, green profit, red loss); only backgrounds,
+   lines, highlights and hover glows turn orange.
+   ========================================================================== */
+
+:root {
+  --warm-1: #fff7f0; /* page tint */
+  --warm-2: #fff1e4; /* tiles and hovers */
+  --warm-line: #ffd9b8; /* orange hairlines */
+  --warm-glow: 0 10px 30px rgba(255, 112, 20, 0.16);
+}
+
+:root[data-theme="dark"] {
+  --warm-1: #17130f;
+  --warm-2: #2a2016;
+  --warm-line: #5a3a1e;
+  --warm-glow: 0 10px 30px rgba(255, 112, 20, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --warm-1: #17130f;
+    --warm-2: #2a2016;
+    --warm-line: #5a3a1e;
+    --warm-glow: 0 10px 30px rgba(255, 112, 20, 0.14);
+  }
+}
+
+/* A warm sunrise behind every page. */
+body {
+  background:
+    radial-gradient(
+      1200px 520px at 85% -180px,
+      rgba(255, 140, 40, 0.22),
+      transparent 70%
+    ),
+    radial-gradient(
+      900px 420px at 0% -160px,
+      rgba(255, 190, 70, 0.18),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--warm-1) 0%, var(--bg) 520px);
+  background-attachment: fixed;
+}
+
+/* Top bar: a glowing orange line underneath, orange underline on the tab. */
+.appbar {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.appbar::after {
+  display: block;
+  height: 3px;
+  bottom: -2px;
+  background: var(--energy);
+  box-shadow: 0 2px 12px rgba(255, 106, 0, 0.35);
+}
+
+.tab-indicator {
+  background: var(--energy);
+  height: 4px;
+  box-shadow: 0 -2px 10px rgba(255, 106, 0, 0.35);
+}
+
+.tabs button:hover:not(:disabled) .tab-icon {
+  filter: drop-shadow(0 3px 6px rgba(255, 106, 0, 0.35));
+}
+
+.appbar button.theme-toggle,
+.badge-chip {
+  background: var(--warm-2);
+}
+
+/* Cards: an orange thread across the top and a warm glow on hover. */
+.card,
+fieldset,
+.widget {
+  border-color: var(--warm-line);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--warm-2) 55%, transparent) 0,
+    transparent 90px
+  );
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.widget:hover,
+.card:hover,
+fieldset:hover {
+  box-shadow: var(--warm-glow);
+}
+
+/* Section titles get a small orange pill in front. */
+.widget-head::before,
+legend::before,
+.card > h2:first-child::before,
+.card > h3:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 0.95em;
+  margin-right: 9px;
+  border-radius: 3px;
+  background: var(--energy);
+  vertical-align: -0.12em;
+}
+
+/* The widget title row is a flex row: keep the pill and title together on
+   the left, and the "drag to move" hint on the right. */
+.widget-head {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.widget-head::before {
+  flex: none;
+}
+
+.widget-head .drag-hint {
+  margin-left: auto;
+}
+
+/* Number tiles sit on peach instead of grey. */
+.kpis > div,
+.plan-summary dl > div,
+.exit-result > div {
+  background: var(--warm-2);
+}
+
+/* Filter pill: warm border, orange glow while you edit it. */
+.filter-pill {
+  border-color: var(--warm-line);
+}
+
+.filter-pill:focus-within {
+  background: var(--warm-2);
+  box-shadow: var(--warm-glow);
+}
+
+.filter-pill label:hover {
+  background: var(--warm-2);
+}
+
+.filter-pill label + label::before {
+  background: var(--warm-line);
+}
+
+/* Inputs and buttons: orange focus ring and hover edge. */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+:focus-visible {
+  outline-color: var(--accent);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--warm-2);
+}
+
+button.primary {
+  box-shadow: var(--energy-shadow);
+}
+
+/* Tables: peach header row and a warm hover on rows. */
+.trade-list thead th {
+  background: var(--warm-2);
+}
+
+.trade-list tbody tr:hover > td {
+  background: color-mix(in srgb, var(--warm-2) 70%, transparent);
+}
+
+/* Settings menu and the badges ladder: orange for the open item. */
+.settings-nav button.active {
+  background: var(--warm-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Selected text and scrollbars in the brand color. */
+::selection {
+  background: rgba(255, 122, 24, 0.28);
+}
+
+* {
+  scrollbar-color: color-mix(in srgb, var(--accent) 55%, var(--border))
+    transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  fieldset,
+  .widget {
+    transition: none;
+  }
+}
