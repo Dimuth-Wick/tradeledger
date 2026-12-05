@@ -187,6 +187,17 @@ export function withEntryPrice(
   };
 }
 
+/** The form with the suggested size (from max loss) filled in, but only
+ *  while the size box is empty: a size the user typed always wins. */
+export function withSuggestedSize(
+  form: TradeFormState,
+  suggested: string | null,
+): TradeFormState {
+  return suggested !== null && form.positionSize.trim() === ""
+    ? { ...form, positionSize: suggested }
+    : form;
+}
+
 /** What to ask Rust for the position size, or null unless max loss, an
  *  entry (planned, else the entry price) and a stop loss are all numbers. */
 export function toSizeInput(form: TradeFormState): SizeInput | null {

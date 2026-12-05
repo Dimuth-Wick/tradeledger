@@ -6,6 +6,7 @@ import {
   toPlanInput,
   toSizeInput,
   toTradeInput,
+  withSuggestedSize,
   withEntryPrice,
   type TradeFormState,
 } from "./tradeForm";
@@ -47,6 +48,19 @@ describe("toSizeInput", () => {
 
   it("counts max loss as typed input", () => {
     expect(hasInput({ ...emptyForm(), maxLoss: "1.5" })).toBe(true);
+  });
+});
+
+describe("withSuggestedSize", () => {
+  it("uses the suggestion only while the size box is empty", () => {
+    const empty = filled({ positionSize: "" });
+    expect(withSuggestedSize(empty, "28.3").positionSize).toBe("28.3");
+    expect(withSuggestedSize(empty, null).positionSize).toBe("");
+    const typed = filled({ positionSize: "50" });
+    expect(withSuggestedSize(typed, "28.3").positionSize).toBe("50");
+    // The typed form itself is never changed.
+    expect(withSuggestedSize(empty, "28.3")).not.toBe(empty);
+    expect(empty.positionSize).toBe("");
   });
 });
 

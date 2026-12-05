@@ -3239,6 +3239,14 @@ legend {
   border-radius: 14px;
 }
 
+/* Position size box while it uses the max-loss suggestion: the suggestion
+   shows as a clear placeholder you can type over. */
+input.suggested::placeholder {
+  color: var(--text);
+  opacity: 0.55;
+  font-style: italic;
+}
+
 /* "Edit trade details" on a saved trade. */
 .edit-trade-closed {
   display: flex;
