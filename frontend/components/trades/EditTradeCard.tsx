@@ -23,9 +23,12 @@ const PREVIEW_DELAY_MS = 250;
 export default function EditTradeCard({
   trade,
   onSaved,
+  startOpen = false,
 }: {
   trade: WithId<Trade>;
   onSaved: (t: WithId<Trade>) => void;
+  /** Open the box right away (the trade log's Edit button). */
+  startOpen?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<EditInput | null>(null);
@@ -52,6 +55,26 @@ export default function EditTradeCard({
       (err) => setMessage({ ok: false, text: String(err) }),
     );
   }
+
+  // Opened from the trade log's Edit button: load and open right away.
+  useEffect(() => {
+    if (!startOpen) return;
+    let cancelled = false;
+    editForm(trade.id).then(
+      (d) => {
+        if (cancelled) return;
+        setSaved(d);
+        setForm(editFormFrom(d));
+        setOpen(true);
+      },
+      (err) => !cancelled && setMessage({ ok: false, text: String(err) }),
+    );
+    return () => {
+      cancelled = true;
+    };
+    // Only when the page opens, not after each save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const parsed = useMemo(() => (form ? toEditInput(form) : null), [form]);
   const dirty = form !== null && saved !== null && editDirty(form, saved);

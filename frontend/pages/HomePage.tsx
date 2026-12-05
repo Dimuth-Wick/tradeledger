@@ -32,6 +32,8 @@ export default function HomePage({
   const [db, setDb] = useState<DbInfo | null>(null);
   // Trade shown on the detail page; null = form + log.
   const [openId, setOpenId] = useState<number | null>(initialOpenId);
+  // Opened with the row's Edit button: the edit box starts open.
+  const [editFirst, setEditFirst] = useState(false);
   const guard = useGuard();
 
   useEffect(() => {
@@ -69,6 +71,7 @@ export default function HomePage({
     return (
       <TradeDetail
         tradeId={openId}
+        editFirst={editFirst}
         onBack={() =>
           guard(() => {
             setOpenId(null);
@@ -97,7 +100,18 @@ export default function HomePage({
         <TradeLog
           version={version}
           // Opening a trade leaves the half-filled New trade form behind.
-          onOpen={(id) => guard(() => setOpenId(id))}
+          onOpen={(id) =>
+            guard(() => {
+              setEditFirst(false);
+              setOpenId(id);
+            })
+          }
+          onEdit={(id) =>
+            guard(() => {
+              setEditFirst(true);
+              setOpenId(id);
+            })
+          }
           onDelete={remove}
           onMerge={(id) =>
             regroupAction("Merged", () => mergeTradeWithPrevious(id))

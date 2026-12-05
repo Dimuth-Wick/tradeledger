@@ -18,6 +18,8 @@ interface Props {
   onReset: (tradeId: number) => void;
   /** Opens the trade detail page. */
   onOpen?: (id: number) => void;
+  /** Opens the trade page ready to edit (every row has an Edit button). */
+  onEdit?: (id: number) => void;
   /** Trade id → tag ids, and tag lookup, to show chips under the symbol. */
   tradeTags?: Record<string, number[]>;
   tagInfo?: Map<number, TagInfo>;
@@ -78,6 +80,7 @@ export default function TradeList({
   onSplit,
   onReset,
   onOpen,
+  onEdit,
   tradeTags,
   tagInfo,
   sort,
@@ -179,6 +182,15 @@ export default function TradeList({
                 {formatR(t.rMultiple)}
               </td>
               <td className="num actions-cell">
+                {onEdit && armed !== t.id && (
+                  <button
+                    type="button"
+                    title="Change this trade's details, exit, plan and notes"
+                    onClick={() => onEdit(t.id)}
+                  >
+                    Edit
+                  </button>
+                )}
                 {t.isManual ? (
                   armed === t.id ? (
                     <>

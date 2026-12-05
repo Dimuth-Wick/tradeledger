@@ -48,9 +48,15 @@ const PREVIEW_DELAY_MS = 250;
 interface Props {
   tradeId: number;
   onBack: () => void;
+  /** Opened with Edit: start with the "Edit trade details" box open. */
+  editFirst?: boolean;
 }
 
-export default function TradeDetail({ tradeId, onBack }: Props) {
+export default function TradeDetail({
+  tradeId,
+  onBack,
+  editFirst = false,
+}: Props) {
   const [trade, setTrade] = useState<WithId<Trade> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -76,7 +82,14 @@ export default function TradeDetail({ tradeId, onBack }: Props) {
       </button>
       {loadError && <p className="status error">{loadError}</p>}
       {/* key: a fresh editor per loaded trade, so the form starts from it */}
-      {trade && <Detail key={trade.id} trade={trade} onSaved={setTrade} />}
+      {trade && (
+        <Detail
+          key={trade.id}
+          trade={trade}
+          onSaved={setTrade}
+          editFirst={editFirst}
+        />
+      )}
     </main>
   );
 }
@@ -84,9 +97,11 @@ export default function TradeDetail({ tradeId, onBack }: Props) {
 function Detail({
   trade,
   onSaved,
+  editFirst,
 }: {
   trade: WithId<Trade>;
   onSaved: (t: WithId<Trade>) => void;
+  editFirst: boolean;
 }) {
   const t = trade;
   const [form, setForm] = useState<JournalForm>(() => formFromTrade(t));
@@ -257,7 +272,16 @@ function Detail({
         />
       </dl>
 
-      {t.isManual && <EditTradeCard trade={t} onSaved={onSaved} />}
+      {t.isManual ? (
+        <EditTradeCard trade={t} onSaved={onSaved} startOpen={editFirst} />
+      ) : (
+        <p className="hint">
+          This trade was imported: its pair, size, prices and dates come from
+          the Binance file (use Fills / Merge in the trade log to regroup it).
+          The plan, notes, tags, playbook and screenshots below are yours to
+          edit.
+        </p>
+      )}
 
       {t.isManual && <ExitCard trade={t} onSaved={onSaved} />}
 

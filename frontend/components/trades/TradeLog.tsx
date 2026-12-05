@@ -30,6 +30,7 @@ interface Props {
   onSplit: (tradeId: number, fillId: number) => void;
   onReset: (tradeId: number) => void;
   onOpen: (id: number) => void;
+  onEdit: (id: number) => void;
 }
 
 /** Date and tag filters + sortable trade table + pagination. All querying
