@@ -32,6 +32,7 @@ import {
 } from "../../logic/tradeForm";
 import { useUnsavedChanges } from "../../logic/unsaved";
 import LeveragePicker from "../shared/LeveragePicker";
+import Segmented from "../shared/Segmented";
 import SplitSlider from "../shared/SplitSlider";
 
 /** Wait this long after the last keystroke before asking Rust for a preview. */
@@ -302,33 +303,28 @@ export default function TradeForm({
 
   return (
     <>
-      <div className="mode-switch" role="group" aria-label="Form mode">
-        {(
-          [
-            ["trade", "Open trade", "Log a trade you took"],
-            ["plan", "Plan", "Plan a trade before entering it"],
-          ] as const
-        ).map(([m, label, tip]) => (
-          <button
-            key={m}
-            type="button"
-            title={tip}
-            className={mode === m ? "active" : ""}
-            aria-pressed={mode === m}
-            disabled={m === "plan" && fromPlan !== null}
-            onClick={() => {
-              setMode(m);
-              // A plan has one entry: the planned entry follows it.
-              if (m === "plan") {
-                setForm((f) => ({ ...f, plannedEntry: f.avgEntry }));
-              }
-              setSavedMsg(null);
-              setSaveError(null);
-            }}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mode-switch">
+        <Segmented
+          label="Form mode"
+          options={
+            fromPlan
+              ? ([["trade", "Open trade"]] as const)
+              : ([
+                  ["trade", "Open trade"],
+                  ["plan", "Plan"],
+                ] as const)
+          }
+          value={mode}
+          onChange={(m) => {
+            setMode(m);
+            // A plan has one entry: the planned entry follows it.
+            if (m === "plan") {
+              setForm((f) => ({ ...f, plannedEntry: f.avgEntry }));
+            }
+            setSavedMsg(null);
+            setSaveError(null);
+          }}
+        />
         <span className="hint">
           {planMode
             ? "Write the plan now; take it as a trade later, or delete it."

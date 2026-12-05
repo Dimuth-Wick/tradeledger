@@ -1,5 +1,7 @@
-/** Leverage: quick-pick buttons (chosen in Settings → Trading) plus a box
- *  for any other number. The value is the box's text, e.g. "5". */
+import Segmented from "./Segmented";
+
+/** Leverage as one row of picks (chosen in Settings → Trading). Click the
+ *  picked one again to clear it. The value is text, e.g. "5"; "" = none. */
 export default function LeveragePicker({
   value,
   onChange,
@@ -10,36 +12,21 @@ export default function LeveragePicker({
   choices: readonly number[];
 }) {
   const picked = value.trim();
-  // A picked chip shows as the chip; the box is only for other numbers.
-  const onChip = choices.some((n) => String(n) === picked);
+  // A leverage from an older trade or plan that isn't a pick still shows.
+  const all = choices.map(String);
+  if (picked !== "" && !all.includes(picked)) all.push(picked);
+  if (all.length === 0) {
+    return (
+      <p className="hint lev-empty">Choose leverages in Settings → Trading.</p>
+    );
+  }
   return (
     <div className="lev-picker">
-      {choices.length > 0 && (
-        <div className="lev-chips" role="group" aria-label="Leverage picks">
-          {choices.map((n) => {
-            const on = picked === String(n);
-            return (
-              <button
-                key={n}
-                type="button"
-                className="lev-chip"
-                aria-pressed={on}
-                title={on ? "Click again to clear" : `${n}x leverage`}
-                onClick={() => onChange(on ? "" : String(n))}
-              >
-                {n}x
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <input
-        aria-label="Leverage"
-        inputMode="numeric"
-        className={picked !== "" && !onChip ? "lev-other typed" : "lev-other"}
-        value={onChip ? "" : value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={choices.length > 0 ? "other" : "10"}
+      <Segmented
+        label="Leverage"
+        options={all.map((v) => [v, `${v}x`] as const)}
+        value={picked}
+        onChange={(v) => onChange(v === picked ? "" : v)}
       />
     </div>
   );

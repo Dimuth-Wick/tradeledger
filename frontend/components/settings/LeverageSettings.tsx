@@ -45,9 +45,8 @@ export default function LeverageSettings() {
         <span className="setting-label">Leverage quick picks</span>
         <div>
           <p className="hint">
-            Tick the leverages you use most. They show as buttons next to the
-            Leverage box on the trade form; any other number can still be typed.
-            Up to {MAX_QUICK_PICKS}.
+            Tick the leverages you use. Only these show on the trade form, up to{" "}
+            {MAX_QUICK_PICKS}.
           </p>
           {choices && (
             <div

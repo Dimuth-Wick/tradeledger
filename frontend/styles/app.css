@@ -4023,17 +4023,6 @@ button.primary {
   margin-bottom: 12px;
 }
 
-.mode-switch button {
-  min-width: 120px;
-  font-weight: 600;
-}
-
-.mode-switch button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
 .mode-switch .hint {
   margin: 0 4px;
 }
@@ -4143,66 +4132,61 @@ button.primary {
   color: var(--muted);
 }
 
-.lev-picker {
+.lev-picker .segmented {
   display: flex;
-  gap: 6px;
-  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
 }
 
-.lev-chips {
-  display: flex;
-  flex: 1;
-  gap: 6px;
-  min-width: 0;
-}
-
-.lev-chip {
+.lev-picker .segmented button {
   flex: 1;
   min-width: 0;
-  padding: 0 6px;
-  border-radius: 10px;
-  font-weight: 700;
+  padding: 6px 4px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition:
-    background 0.12s,
-    color 0.12s,
-    transform 0.12s;
 }
 
-.lev-chip:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.lev-chip[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-.lev-other {
-  width: 78px;
-  flex: none;
-  text-align: center;
-  font-size: 1.15em;
-}
-
-.lev-other.typed {
-  border-color: var(--accent);
+.lev-empty {
+  margin: 10px 0 0;
 }
 
 /* Settings → Trading: every leverage as a toggle. */
+/* Same look as the segmented control: a grey tray, picked ones raised. */
 .leverage-options {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
-  gap: 8px;
+  gap: 4px;
   margin: 8px 0;
+  padding: 4px;
   max-width: 560px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
 .leverage-options .lev-chip {
   padding: 8px 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.leverage-options .lev-chip:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.leverage-options .lev-chip[aria-pressed="true"],
+.leverage-options .lev-chip[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-1);
 }
 
 .leverage-options .lev-chip:disabled {
