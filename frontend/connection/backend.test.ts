@@ -16,6 +16,7 @@ import {
   getReport,
   getTagShares,
   createPlaybook,
+  setLeverageChoices,
   deletePlan,
   savePlan,
   setTheme,
@@ -283,6 +284,11 @@ describe("trade commands", () => {
     ],
     ["save_plan", () => savePlan(fakePlan), { plan: fakePlan }],
     ["delete_plan", () => deletePlan(4), { id: 4 }],
+    [
+      "set_leverage_choices",
+      () => setLeverageChoices([4, 6]),
+      { choices: [4, 6] },
+    ],
     ["get_tag_shares", () => getTagShares({ from: 1 }), { query: { from: 1 } }],
     [
       "get_calendar_month",

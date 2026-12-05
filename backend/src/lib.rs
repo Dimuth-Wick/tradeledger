@@ -144,6 +144,8 @@ pub fn run() {
             connection::theme::get_vibe,
             connection::theme::set_vibe,
             connection::theme::list_vibes,
+            connection::theme::get_leverage_choices,
+            connection::theme::set_leverage_choices,
             connection::data::backup_now,
             connection::data::inspect_backup,
             connection::data::restore_backup,

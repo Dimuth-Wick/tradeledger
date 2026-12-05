@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AboutSettings from "../components/settings/AboutSettings";
 import DataSettings from "../components/settings/DataSettings";
+import LeverageSettings from "../components/settings/LeverageSettings";
 import FieldSettings from "../components/settings/FieldSettings";
 import TagSettings from "../components/settings/TagSettings";
 import ThemeSettings from "../components/settings/ThemeSettings";
@@ -45,6 +46,7 @@ export default function SettingsPage() {
         </nav>
         <div className="settings-pane">
           {section === "appearance" && <ThemeSettings />}
+          {section === "trading" && <LeverageSettings />}
           {section === "tags" && <TagSettings />}
           {section === "fields" && <FieldSettings />}
           {section === "data" && <DataSettings />}

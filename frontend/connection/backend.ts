@@ -1036,6 +1036,16 @@ export function listVibes(): Promise<VibeChoice[]> {
   return invoke<VibeChoice[]>("list_vibes");
 }
 
+/** The leverage quick picks on the trade form, e.g. [4, 5, 6, 7]. */
+export function getLeverageChoices(): Promise<number[]> {
+  return invoke<number[]>("get_leverage_choices");
+}
+
+/** Saves the quick picks; Rust sorts them and checks 1–125, at most 8. */
+export function setLeverageChoices(choices: number[]): Promise<number[]> {
+  return invoke<number[]>("set_leverage_choices", { choices });
+}
+
 /** Mirrors Rust `backup::Manifest`: what a backup file holds. */
 export interface BackupManifest {
   app: string;

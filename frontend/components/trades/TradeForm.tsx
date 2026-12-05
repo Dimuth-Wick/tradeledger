@@ -4,6 +4,7 @@ import {
   addScreenshot,
   createTrade,
   deletePlan,
+  getLeverageChoices,
   savePlan,
   previewPlan,
   previewTrade,
@@ -30,6 +31,7 @@ import {
   type TradeFormState,
 } from "../../logic/tradeForm";
 import { useUnsavedChanges } from "../../logic/unsaved";
+import LeveragePicker from "../shared/LeveragePicker";
 import SplitSlider from "../shared/SplitSlider";
 
 /** Wait this long after the last keystroke before asking Rust for a preview. */
@@ -90,6 +92,11 @@ export default function TradeForm({
   );
   const [showExit2, setShowExit2] = useState(false);
   const [plan, setPlan] = useState<PlanResult | null>(null);
+  // Leverage quick picks from Settings → Trading.
+  const [levChoices, setLevChoices] = useState<number[]>([]);
+  useEffect(() => {
+    getLeverageChoices().then(setLevChoices, () => setLevChoices([]));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -429,15 +436,14 @@ export default function TradeForm({
                 />
               </label>
               {futures && (
-                <label>
-                  Leverage
-                  <input
-                    inputMode="numeric"
+                <div className="field">
+                  <span className="field-label">Leverage</span>
+                  <LeveragePicker
                     value={form.leverage}
-                    onChange={(e) => set("leverage", e.target.value)}
-                    placeholder="10"
+                    onChange={(v) => set("leverage", v)}
+                    choices={levChoices}
                   />
-                </label>
+                </div>
               )}
               <label>
                 Fees (0.1%)

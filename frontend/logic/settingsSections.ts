@@ -1,10 +1,11 @@
 // The parts of the Settings page, in the order of its side menu.
 
 export type SettingsSection =
-  "appearance" | "tags" | "fields" | "data" | "about";
+  "appearance" | "trading" | "tags" | "fields" | "data" | "about";
 
 export const SETTINGS_SECTIONS: readonly [SettingsSection, string][] = [
   ["appearance", "Appearance"],
+  ["trading", "Trading"],
   ["tags", "Tags"],
   ["fields", "Fields"],
   ["data", "Your data"],

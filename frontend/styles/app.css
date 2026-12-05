@@ -4127,3 +4127,96 @@ button.primary {
 .plan-card .actions button.primary {
   width: auto;
 }
+
+/* --- Leverage quick picks --- */
+
+/* A form cell that isn't a <label> (it holds several controls). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.lev-picker {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.lev-chips {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lev-chip {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    transform 0.12s;
+}
+
+.lev-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.lev-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.lev-other {
+  width: 78px;
+  flex: none;
+  text-align: center;
+  font-size: 1.15em;
+}
+
+.lev-other.typed {
+  border-color: var(--accent);
+}
+
+/* Settings → Trading: every leverage as a toggle. */
+.leverage-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+  max-width: 560px;
+}
+
+.leverage-options .lev-chip {
+  padding: 8px 0;
+}
+
+.leverage-options .lev-chip:disabled {
+  opacity: 0.4;
+}
+
+.leverage-setting {
+  align-items: flex-start;
+}
+
+.leverage-setting > div {
+  flex: 1;
+}
+
+.leverage-setting .hint {
+  margin-top: 0;
+}

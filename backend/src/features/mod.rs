@@ -23,6 +23,8 @@ pub mod grouping;
 pub mod import_flow;
 /// Plan, leverage and notes on a trade.
 pub mod journal;
+/// The leverage quick picks on the trade form.
+pub mod leverage;
 /// Badges at 50, 100, 300 … 5,000 trades logged.
 pub mod milestones;
 /// Trade plans saved before entering, with their numbers.
