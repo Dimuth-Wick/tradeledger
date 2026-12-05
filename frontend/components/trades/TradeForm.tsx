@@ -60,6 +60,9 @@ export default function TradeForm({ onSaved }: Props) {
   const [choices, setChoices] = useState<SymbolChoice[]>([]);
   // True after "Other" is picked: the symbol is typed instead.
   const [typingSymbol, setTypingSymbol] = useState(false);
+  // The "+ Take profit 2" / "+ Second exit" boxes, shown on demand.
+  const [showTp2, setShowTp2] = useState(false);
+  const [showExit2, setShowExit2] = useState(false);
   const [plan, setPlan] = useState<PlanResult | null>(null);
 
   useEffect(() => {
@@ -202,6 +205,8 @@ export default function TradeForm({ onSaved }: Props) {
       setShots([]);
       // Keep the choices people repeat (market, direction).
       setTypingSymbol(false);
+      setShowTp2(false);
+      setShowExit2(false);
       setForm({
         ...emptyForm(),
         market: form.market,
@@ -372,6 +377,45 @@ export default function TradeForm({ onSaved }: Props) {
               />
             </label>
           </div>
+          {showExit2 ? (
+            <div className="row split-row">
+              <label>
+                Sold at the first exit (%)
+                <input
+                  inputMode="decimal"
+                  value={form.exit1Percent}
+                  onChange={(e) => set("exit1Percent", e.target.value)}
+                  placeholder="50"
+                />
+              </label>
+              <label>
+                Exit 2 price (the rest)
+                <input
+                  inputMode="decimal"
+                  value={form.exit2}
+                  onChange={(e) => set("exit2", e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="link split-remove"
+                onClick={() => {
+                  setShowExit2(false);
+                  change((f) => ({ ...f, exit2: "", exit1Percent: "50" }));
+                }}
+              >
+                Remove exit 2
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="link split-add"
+              onClick={() => setShowExit2(true)}
+            >
+              + Second exit (sold in two parts)
+            </button>
+          )}
           <ExitResult hasExit={form.avgExit.trim() !== ""} preview={current} />
 
           <h3 className="form-subhead">Risk plan</h3>
@@ -442,7 +486,50 @@ export default function TradeForm({ onSaved }: Props) {
               />
             </label>
           </div>
-          <PlanSummary hasPlan={planInput !== null} result={currentPlan} />
+          {showTp2 ? (
+            <div className="row split-row">
+              <label>
+                Sold at take profit 1 (%)
+                <input
+                  inputMode="decimal"
+                  value={form.tp1Percent}
+                  onChange={(e) => set("tp1Percent", e.target.value)}
+                  placeholder="50"
+                />
+              </label>
+              <label>
+                Take profit 2 (the rest)
+                <input
+                  inputMode="decimal"
+                  value={form.takeProfit2}
+                  onChange={(e) => set("takeProfit2", e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="link split-remove"
+                onClick={() => {
+                  setShowTp2(false);
+                  change((f) => ({ ...f, takeProfit2: "", tp1Percent: "50" }));
+                }}
+              >
+                Remove take profit 2
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="link split-add"
+              onClick={() => setShowTp2(true)}
+            >
+              + Take profit 2 (sell part at each target)
+            </button>
+          )}
+          <PlanSummary
+            hasPlan={planInput !== null}
+            result={currentPlan}
+            twoTargets={form.takeProfit2.trim() !== ""}
+          />
         </fieldset>
 
         <fieldset>
@@ -517,7 +604,9 @@ export default function TradeForm({ onSaved }: Props) {
 function PlanSummary({
   hasPlan,
   result,
+  twoTargets,
 }: {
+  twoTargets: boolean;
   hasPlan: boolean;
   result: PlanResult | null;
 }) {
@@ -548,7 +637,11 @@ function PlanSummary({
           </dd>
         </div>
         <div>
-          <dt>Profit at take profit</dt>
+          <dt>
+            {twoTargets
+              ? "Profit at both take profits"
+              : "Profit at take profit"}
+          </dt>
           <dd className={pnlClass(p.profitAtTarget)}>
             {p.profitAtTarget === null
               ? "—"

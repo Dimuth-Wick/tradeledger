@@ -112,6 +112,21 @@ const stats: Stats = {
   },
 };
 
+describe("kpi tiles", () => {
+  it("puts Average R next to Net PnL and leaves out hold time and streaks", () => {
+    expect(kpis(stats).map((k) => k.label)).toEqual([
+      "Net PnL",
+      "Average R",
+      "Win rate",
+      "Profit factor",
+      "Expectancy",
+      "Avg win / loss",
+      "Max drawdown",
+      "Trades",
+    ]);
+  });
+});
+
 describe("lastDays", () => {
   it("keeps the newest days", () => {
     const days = Array.from({ length: 45 }, (_, i) => i);

@@ -1,4 +1,5 @@
 import type { JournalInput, Trade } from "../connection/backend";
+import { FormatError, toTargetSplit } from "./tradeForm";
 
 // Journal form boxes ↔ JournalInput. Format checks only; the plan rules
 // (stop on the right side, etc.) are checked in Rust.
@@ -7,6 +8,9 @@ export interface JournalForm {
   plannedEntry: string;
   stopLoss: string;
   takeProfit: string;
+  /** Take profit 2 (empty = one target) and the % sold at take profit 1. */
+  takeProfit2: string;
+  tp1Percent: string;
   leverage: string;
   notes: string;
 }
@@ -16,6 +20,8 @@ export function formFromTrade(t: Trade): JournalForm {
     plannedEntry: t.plannedEntry ?? "",
     stopLoss: t.stopLoss ?? "",
     takeProfit: t.takeProfit ?? "",
+    takeProfit2: t.targetSplit?.second ?? "",
+    tp1Percent: t.targetSplit?.firstPercent ?? "50",
     leverage: t.leverage === null ? "" : String(t.leverage),
     notes: t.notes,
   };
@@ -46,10 +52,14 @@ export function toJournalInput(f: JournalForm): JournalResult {
         takeProfit: dec("Take profit", f.takeProfit),
         leverage: lev === "" ? null : Number(lev),
         notes: f.notes,
+        targetSplit: toTargetSplit(f.tp1Percent, f.takeProfit2),
       },
     };
   } catch (err) {
-    return { ok: false, error: (err as Error).message };
+    if (err instanceof FormatError || err instanceof Error) {
+      return { ok: false, error: err.message };
+    }
+    throw err;
   }
 }
 
@@ -57,6 +67,8 @@ export function toJournalInput(f: JournalForm): JournalResult {
 export function isDirty(f: JournalForm, t: Trade): boolean {
   const saved = formFromTrade(t);
   return (Object.keys(saved) as (keyof JournalForm)[]).some(
-    (k) => f[k].trim() !== saved[k].trim(),
+    (k) =>
+      !(k === "tp1Percent" && f.takeProfit2.trim() === "") &&
+      f[k].trim() !== saved[k].trim(),
   );
 }

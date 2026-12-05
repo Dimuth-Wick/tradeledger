@@ -1,8 +1,10 @@
 import type {
   Direction,
+  ExitSplit,
   Market,
   PlanInput,
   SizeInput,
+  TargetSplit,
   TradeInput,
 } from "../connection/backend";
 
@@ -34,6 +36,12 @@ export interface TradeFormState {
   maxLoss: string;
   stopLoss: string;
   takeProfit: string;
+  /** Take profit 2 (empty = one target) and the % sold at take profit 1. */
+  takeProfit2: string;
+  tp1Percent: string;
+  /** Exit 2 (empty = one exit) and the % sold at the first exit price. */
+  exit2: string;
+  exit1Percent: string;
   notes: string;
 }
 
@@ -65,6 +73,10 @@ export function emptyForm(now: Date = new Date()): TradeFormState {
     maxLoss: "",
     stopLoss: "",
     takeProfit: "",
+    takeProfit2: "",
+    tp1Percent: "50",
+    exit2: "",
+    exit1Percent: "50",
     notes: "",
   };
 }
@@ -82,6 +94,8 @@ export function hasInput(form: TradeFormState): boolean {
     "maxLoss",
     "stopLoss",
     "takeProfit",
+    "takeProfit2",
+    "exit2",
     "notes",
   ];
   return typed.some((k) => String(form[k]).trim() !== "");
@@ -112,6 +126,41 @@ export function time(label: string, raw: string): number | null {
   const ms = new Date(raw).getTime();
   if (Number.isNaN(ms)) throw new FormatError(`${label}: invalid date/time`);
   return ms;
+}
+
+/** Take profit 2 boxes → a split, or null while take profit 2 is empty.
+ *  Throws FormatError for a box that isn't a number. */
+export function toTargetSplit(
+  tp1Percent: string,
+  takeProfit2: string,
+): TargetSplit | null {
+  const second = decimal("Take profit 2", takeProfit2);
+  if (second === null) return null;
+  const firstPercent = decimal("Sold at take profit 1 (%)", tp1Percent);
+  if (firstPercent === null) {
+    throw new FormatError("Sold at take profit 1: enter a percent like 50");
+  }
+  return { firstPercent, second };
+}
+
+/** Exit 2 boxes → a split, or null while exit 2 is empty. Needs the first
+ *  exit price too. Throws FormatError like `decimal`. */
+export function toExitSplit(
+  exit1: string,
+  exit1Percent: string,
+  exit2: string,
+): ExitSplit | null {
+  const second = decimal("Exit 2", exit2);
+  if (second === null) return null;
+  const first = decimal("Exit price", exit1);
+  if (first === null) {
+    throw new FormatError("Add the first exit price before exit 2");
+  }
+  const firstPercent = decimal("Sold at the first exit (%)", exit1Percent);
+  if (firstPercent === null) {
+    throw new FormatError("Sold at the first exit: enter a percent like 50");
+  }
+  return { first, firstPercent, second };
 }
 
 export function toTradeInput(form: TradeFormState): FormResult {
@@ -159,6 +208,8 @@ export function toTradeInput(form: TradeFormState): FormResult {
       plannedEntry: decimal("Planned entry", form.plannedEntry),
       stopLoss: decimal("Stop loss", form.stopLoss),
       takeProfit: decimal("Take profit", form.takeProfit),
+      targetSplit: toTargetSplit(form.tp1Percent, form.takeProfit2),
+      exitSplit: toExitSplit(form.avgExit, form.exit1Percent, form.exit2),
       notes: form.notes,
     };
     return { ok: true, input };
@@ -239,11 +290,18 @@ export function toPlanInput(form: TradeFormState): PlanInput | null {
   ) {
     return null;
   }
+  let targetSplit: TargetSplit | null;
+  try {
+    targetSplit = toTargetSplit(form.tp1Percent, form.takeProfit2);
+  } catch {
+    return null; // a split box isn't a number yet
+  }
   return {
     direction: form.direction,
     entry,
     stopLoss,
     takeProfit,
     positionSize,
+    targetSplit,
   };
 }

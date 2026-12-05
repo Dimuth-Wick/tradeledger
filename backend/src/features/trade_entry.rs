@@ -11,7 +11,9 @@ use thiserror::Error;
 
 use crate::database::{self as db, DbError};
 use crate::features::risk::{self, RiskError};
-use crate::models::{Direction, Market, TimestampMs, Trade, TradeStatus, WithId};
+use crate::models::{
+    Direction, ExitSplit, Market, TargetSplit, TimestampMs, Trade, TradeStatus, WithId,
+};
 
 /// What the trade form sends. Decimals arrive as strings ("36500.10").
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -49,6 +51,13 @@ pub struct TradeInput {
     #[serde(default)]
     pub notes: String,
     pub playbook_id: Option<i64>,
+    /// Second take profit (part sells at `take_profit`, the rest here).
+    #[serde(default)]
+    pub target_split: Option<TargetSplit>,
+    /// Closed in two parts; `avg_exit` is then ignored and worked out as
+    /// their weighted average.
+    #[serde(default)]
+    pub exit_split: Option<ExitSplit>,
 }
 
 #[derive(Debug, Error)]
@@ -107,6 +116,47 @@ pub struct PlanInput {
     pub take_profit: Option<Decimal>,
     /// Position size in USDT; without it only the R:R can be worked out.
     pub position_size: Option<Decimal>,
+    /// Second take profit and how much sells at the first.
+    #[serde(default)]
+    pub target_split: Option<TargetSplit>,
+}
+
+/// Share of the position at the first level (percent → 0 < share < 1).
+fn first_share(percent: Decimal) -> Result<Decimal, TradeError> {
+    if percent <= Decimal::ZERO || percent >= Decimal::ONE_HUNDRED {
+        return Err(invalid(
+            "the part sold at the first level must be more than 0% and less than 100%",
+        ));
+    }
+    Ok(percent / Decimal::ONE_HUNDRED)
+}
+
+/// Profit per coin if the plan's targets are hit: one target, or the
+/// weighted mix of two (e.g. 50% at TP1 + 50% at TP2).
+pub(crate) fn planned_reward(
+    d: Direction,
+    entry: Decimal,
+    target: Decimal,
+    split: Option<TargetSplit>,
+) -> Result<Decimal, TradeError> {
+    let first = risk::reward_per_unit(d, entry, target)?;
+    let Some(s) = split else {
+        return Ok(first);
+    };
+    let share = first_share(s.first_percent)?;
+    let second = risk::reward_per_unit(d, entry, s.second)?;
+    Ok(share * first + (Decimal::ONE - share) * second)
+}
+
+/// Average exit price of a two-part close, weighted by the share sold at
+/// each (exact; profit is linear in the exit price, so this gives the same
+/// result as adding up both parts).
+pub fn split_exit_price(s: &ExitSplit) -> Result<Decimal, TradeError> {
+    if s.first <= Decimal::ZERO || s.second <= Decimal::ZERO {
+        return Err(invalid("exit prices must be greater than 0"));
+    }
+    let share = first_share(s.first_percent)?;
+    Ok(share * s.first + (Decimal::ONE - share) * s.second)
 }
 
 /// The plan's numbers, shown under the risk-plan boxes.
@@ -191,12 +241,15 @@ pub fn plan_preview(input: &PlanInput) -> Result<PlanPreview, TradeError> {
         .stop_loss
         .map(|stop| risk::risk_per_unit(d, input.entry, stop))
         .transpose()?;
+    if input.target_split.is_some() && input.take_profit.is_none() {
+        return Err(invalid("add take profit 1 before take profit 2"));
+    }
     let reward = input
         .take_profit
-        .map(|target| risk::reward_per_unit(d, input.entry, target))
+        .map(|target| planned_reward(d, input.entry, target, input.target_split))
         .transpose()?;
-    let planned_rr = match (input.stop_loss, input.take_profit) {
-        (Some(stop), Some(target)) => Some(risk::planned_rr(d, input.entry, stop, target)?),
+    let planned_rr = match (risk, reward) {
+        (Some(r), Some(w)) => Some(risk::round_r(w / r)),
         _ => None,
     };
 
@@ -252,8 +305,12 @@ pub fn validate(input: &TradeInput) -> Result<(), TradeError> {
     if !positive(input.avg_entry) {
         return Err(invalid("entry price must be greater than 0"));
     }
-    if !positive_if_set(input.avg_exit) {
+    let exit = exit_price(input)?;
+    if !positive_if_set(exit) {
         return Err(invalid("exit price must be greater than 0"));
+    }
+    if input.target_split.is_some() && input.take_profit.is_none() {
+        return Err(invalid("add take profit 1 before take profit 2"));
     }
     if ![input.planned_entry, input.stop_loss, input.take_profit]
         .into_iter()
@@ -271,7 +328,7 @@ pub fn validate(input: &TradeInput) -> Result<(), TradeError> {
     }
     // Half-closed states (exit price but no time, or the reverse) can't be
     // classified as open or closed, so require both or neither.
-    match (input.avg_exit, input.close_time) {
+    match (exit, input.close_time) {
         (Some(_), None) | (None, Some(_)) => {
             return Err(invalid(
                 "a closed trade needs both an exit price and a close time",
@@ -285,13 +342,23 @@ pub fn validate(input: &TradeInput) -> Result<(), TradeError> {
     Ok(())
 }
 
+/// The trade's exit price: the one typed, or the weighted average of a
+/// two-part close.
+fn exit_price(input: &TradeInput) -> Result<Option<Decimal>, TradeError> {
+    match &input.exit_split {
+        Some(s) => Ok(Some(split_exit_price(s)?)),
+        None => Ok(input.avg_exit),
+    }
+}
+
 /// Validates the input and computes every derived field.
 pub fn build_trade(input: &TradeInput, is_manual: bool) -> Result<Trade, TradeError> {
     validate(input)?;
     let (qty, fees) = resolve_size(input)?;
     let dir = input.direction;
+    let exit = exit_price(input)?;
 
-    let (status, gross_pnl) = match input.avg_exit {
+    let (status, gross_pnl) = match exit {
         Some(exit) => (
             TradeStatus::Closed,
             risk::favourable_move(dir, input.avg_entry, exit) * qty,
@@ -307,14 +374,17 @@ pub fn build_trade(input: &TradeInput, is_manual: bool) -> Result<Trade, TradeEr
     if let Some(stop) = input.stop_loss {
         risk::risk_per_unit(dir, plan_entry, stop)?;
     }
-    if let Some(target) = input.take_profit {
-        risk::reward_per_unit(dir, plan_entry, target)?;
-    }
-    let planned_rr = match (input.stop_loss, input.take_profit) {
-        (Some(stop), Some(target)) => Some(risk::planned_rr(dir, plan_entry, stop, target)?),
+    let reward = input
+        .take_profit
+        .map(|target| planned_reward(dir, plan_entry, target, input.target_split))
+        .transpose()?;
+    let planned_rr = match (input.stop_loss, reward) {
+        (Some(stop), Some(w)) => Some(risk::round_r(
+            w / risk::risk_per_unit(dir, plan_entry, stop)?,
+        )),
         _ => None,
     };
-    let r_multiple = match (input.stop_loss, input.avg_exit) {
+    let r_multiple = match (input.stop_loss, exit) {
         (Some(stop), Some(exit)) => Some(risk::r_multiple(
             dir,
             plan_entry,
@@ -336,7 +406,9 @@ pub fn build_trade(input: &TradeInput, is_manual: bool) -> Result<Trade, TradeEr
         close_time: input.close_time,
         qty,
         avg_entry: input.avg_entry,
-        avg_exit: input.avg_exit,
+        // A two-part close shows its weighted average (profit and R above
+        // use the exact value).
+        avg_exit: exit.map(round_amount),
         leverage: input.leverage,
         gross_pnl,
         fees,
@@ -350,6 +422,8 @@ pub fn build_trade(input: &TradeInput, is_manual: bool) -> Result<Trade, TradeEr
         notes: input.notes.clone(),
         playbook_id: input.playbook_id,
         is_manual,
+        target_split: input.take_profit.and(input.target_split),
+        exit_split: input.exit_split,
     })
 }
 
@@ -376,6 +450,9 @@ pub fn update(conn: &Connection, id: i64, input: &TradeInput) -> Result<WithId<T
 pub struct CloseInput {
     pub exit_price: Option<Decimal>,
     pub close_time: Option<TimestampMs>,
+    /// Closed in two parts (then `exit_price` is ignored).
+    #[serde(default)]
+    pub exit_split: Option<ExitSplit>,
 }
 
 /// The saved trade as form input, so it can be rebuilt with a new exit.
@@ -401,6 +478,8 @@ fn input_from(t: &Trade) -> TradeInput {
         take_profit: t.take_profit,
         notes: t.notes.clone(),
         playbook_id: t.playbook_id,
+        target_split: t.target_split,
+        exit_split: t.exit_split,
     }
 }
 
@@ -412,12 +491,14 @@ pub fn with_exit(existing: &Trade, exit: &CloseInput) -> Result<Trade, TradeErro
             "imported trades close from their fills; import the closing trades instead",
         ));
     }
-    if exit.exit_price.is_some() && exit.close_time.is_none() {
+    let closing = exit.exit_price.is_some() || exit.exit_split.is_some();
+    if closing && exit.close_time.is_none() {
         return Err(invalid("add the date the trade was closed"));
     }
     let mut input = input_from(existing);
     input.avg_exit = exit.exit_price;
-    input.close_time = exit.exit_price.and(exit.close_time);
+    input.exit_split = exit.exit_split;
+    input.close_time = if closing { exit.close_time } else { None };
     build_trade(&input, true)
 }
 
@@ -538,6 +619,7 @@ mod tests {
             stop_loss: stop,
             take_profit: target,
             position_size: size,
+            target_split: None,
         }
     }
 
@@ -648,6 +730,8 @@ mod tests {
             take_profit: Some(dec!(115)),
             notes: "test".into(),
             playbook_id: None,
+            target_split: None,
+            exit_split: None,
         }
     }
 
@@ -681,6 +765,7 @@ mod tests {
             stop_loss: Some(dec!(50)),
             take_profit: None,
             position_size: Some(r.position_size),
+            target_split: None,
         })
         .unwrap();
         assert!(p.loss_at_stop.unwrap() >= dec!(-45.95));
@@ -722,7 +807,119 @@ mod tests {
         CloseInput {
             exit_price: price,
             close_time: time,
+            exit_split: None,
         }
+    }
+
+    fn halves(first: Decimal, second: Decimal) -> ExitSplit {
+        ExitSplit {
+            first,
+            first_percent: dec!(50),
+            second,
+        }
+    }
+
+    #[test]
+    fn two_take_profits_mix_the_reward() {
+        // Entry 100, stop 95 (risk 5). 50% at 110 (+10), 50% at 120 (+20):
+        // average reward 15 → R:R 3. $1000 = 10 coins, fee $1.
+        let p = plan_preview(&PlanInput {
+            direction: Direction::Long,
+            entry: dec!(100),
+            stop_loss: Some(dec!(95)),
+            take_profit: Some(dec!(110)),
+            position_size: Some(dec!(1000)),
+            target_split: Some(TargetSplit {
+                first_percent: dec!(50),
+                second: dec!(120),
+            }),
+        })
+        .unwrap();
+        assert_eq!(p.planned_rr, Some(dec!(3)));
+        assert_eq!(p.profit_at_target, Some(dec!(149))); // 150 − 1 fee
+
+        // 70% at TP1: 0.7 × 10 + 0.3 × 20 = 13 → R:R 2.6.
+        let p = plan_preview(&PlanInput {
+            direction: Direction::Long,
+            entry: dec!(100),
+            stop_loss: Some(dec!(95)),
+            take_profit: Some(dec!(110)),
+            position_size: None,
+            target_split: Some(TargetSplit {
+                first_percent: dec!(70),
+                second: dec!(120),
+            }),
+        })
+        .unwrap();
+        assert_eq!(p.planned_rr, Some(dec!(2.6)));
+    }
+
+    #[test]
+    fn closing_in_two_parts_adds_up_both() {
+        let conn = open_in_memory().unwrap();
+        let saved = create(&conn, &open_long()).unwrap(); // 2 coins @ 100, stop 95
+        let c = CloseInput {
+            exit_price: None,
+            close_time: Some(5_000),
+            exit_split: Some(halves(dec!(110), dec!(104))),
+        };
+        let t = close(&conn, saved.id, &c).unwrap().item;
+        // 1 coin +10, 1 coin +4 = 14 gross; avg exit 107; R = 7 ÷ 5 = 1.4.
+        assert_eq!(t.status, TradeStatus::Closed);
+        assert_eq!(t.avg_exit, Some(dec!(107)));
+        assert_eq!(t.gross_pnl, dec!(14));
+        assert_eq!(t.r_multiple, Some(dec!(1.4)));
+        assert_eq!(t.exit_split, Some(halves(dec!(110), dec!(104))));
+        // Stored and read back the same.
+        assert_eq!(db::trades::get(&conn, saved.id).unwrap().unwrap().item, t);
+
+        // Back to one exit: the split is dropped.
+        let one = close(&conn, saved.id, &exit(Some(dec!(110)), Some(5_000)))
+            .unwrap()
+            .item;
+        assert_eq!((one.exit_split, one.gross_pnl), (None, dec!(20)));
+    }
+
+    #[test]
+    fn bad_splits_are_refused() {
+        let bad_share = TradeInput {
+            exit_split: Some(ExitSplit {
+                first: dec!(110),
+                first_percent: dec!(100),
+                second: dec!(104),
+            }),
+            ..closed_long()
+        };
+        assert!(
+            build_trade(&bad_share, true)
+                .unwrap_err()
+                .to_string()
+                .contains("100%")
+        );
+        // TP2 on the wrong side of entry.
+        let wrong_tp2 = TradeInput {
+            target_split: Some(TargetSplit {
+                first_percent: dec!(50),
+                second: dec!(90),
+            }),
+            ..closed_long()
+        };
+        assert!(build_trade(&wrong_tp2, true).is_err());
+        // TP2 without TP1.
+        let no_tp1 = TradeInput {
+            take_profit: None,
+            target_split: Some(TargetSplit {
+                first_percent: dec!(50),
+                second: dec!(120),
+            }),
+            ..closed_long()
+        };
+        assert!(
+            build_trade(&no_tp1, true)
+                .unwrap_err()
+                .to_string()
+                .contains("take profit 1")
+        );
     }
 
     #[test]

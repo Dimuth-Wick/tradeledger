@@ -3239,6 +3239,27 @@ legend {
   border-radius: 14px;
 }
 
+/* "+ Take profit 2" / "+ Second exit": a small link that opens two more
+   boxes (the % sold at the first level and the second price). */
+button.link.split-add {
+  display: block;
+  margin: 6px 0 2px;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.split-row {
+  align-items: end;
+}
+
+button.link.split-remove {
+  justify-self: start;
+  align-self: center;
+  margin: 18px 0 0;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
 /* Position size box while it uses the max-loss suggestion: the suggestion
    shows as a clear placeholder you can type over. */
 input.suggested::placeholder {

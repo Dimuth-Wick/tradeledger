@@ -105,6 +105,8 @@ function Detail({
 }) {
   const t = trade;
   const [form, setForm] = useState<JournalForm>(() => formFromTrade(t));
+  const [tp2Open, setTp2Open] = useState(false);
+  const showTp2 = tp2Open || form.takeProfit2.trim() !== "";
   const [notesTab, setNotesTab] = useState<"write" | "preview">(
     t.notes ? "preview" : "write",
   );
@@ -323,6 +325,45 @@ function Detail({
             />
           </label>
         </div>
+        {showTp2 ? (
+          <div className="row split-row">
+            <label>
+              Sold at take profit 1 (%)
+              <input
+                inputMode="decimal"
+                value={form.tp1Percent}
+                placeholder="50"
+                onChange={(e) => set("tp1Percent", e.target.value)}
+              />
+            </label>
+            <label>
+              Take profit 2 (the rest)
+              <input
+                inputMode="decimal"
+                value={form.takeProfit2}
+                onChange={(e) => set("takeProfit2", e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="link split-remove"
+              onClick={() => {
+                setTp2Open(false);
+                setForm((f) => ({ ...f, takeProfit2: "", tp1Percent: "50" }));
+              }}
+            >
+              Remove take profit 2
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="link split-add"
+            onClick={() => setTp2Open(true)}
+          >
+            + Take profit 2 (sell part at each target)
+          </button>
+        )}
         {planError && <p className="status error">{planError}</p>}
       </section>
 

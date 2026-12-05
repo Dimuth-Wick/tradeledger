@@ -35,10 +35,18 @@ export default function ExitCard({
   const parsed = useMemo(() => toCloseInput(form), [form]);
   const dirty = exitDirty(form, t);
   useUnsavedChanges(dirty);
+  // The second-exit boxes: open when asked, or when the trade has one.
+  const [splitOpen, setSplitOpen] = useState(false);
+  const showExit2 = splitOpen || form.exit2.trim() !== "";
   const key = parsed.ok ? JSON.stringify(parsed.input) : null;
 
   useEffect(() => {
-    if (!parsed.ok || !dirty || parsed.input.exitPrice === null) return;
+    if (
+      !parsed.ok ||
+      !dirty ||
+      (parsed.input.exitPrice === null && !parsed.input.exitSplit)
+    )
+      return;
     const k = JSON.stringify(parsed.input);
     let cancelled = false;
     const timer = setTimeout(() => {
@@ -58,7 +66,8 @@ export default function ExitCard({
   const shown: Trade | null =
     current?.trade ?? (!dirty && t.status === "closed" ? t : null);
   const error = !parsed.ok ? parsed.error : (current?.error ?? null);
-  const reopening = parsed.ok && parsed.input.exitPrice === null;
+  const reopening =
+    parsed.ok && parsed.input.exitPrice === null && !parsed.input.exitSplit;
   const canSave = dirty && !saving && parsed.ok && !current?.error;
 
   async function save() {
@@ -114,6 +123,51 @@ export default function ExitCard({
           />
         </label>
       </div>
+      {showExit2 ? (
+        <div className="row split-row">
+          <label>
+            Sold at the first exit (%)
+            <input
+              inputMode="decimal"
+              value={form.exit1Percent}
+              placeholder="50"
+              onChange={(e) => {
+                setForm((f) => ({ ...f, exit1Percent: e.target.value }));
+                setMessage(null);
+              }}
+            />
+          </label>
+          <label>
+            Exit 2 price (the rest)
+            <input
+              inputMode="decimal"
+              value={form.exit2}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, exit2: e.target.value }));
+                setMessage(null);
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="link split-remove"
+            onClick={() => {
+              setSplitOpen(false);
+              setForm((f) => ({ ...f, exit2: "", exit1Percent: "50" }));
+            }}
+          >
+            Remove exit 2
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="link split-add"
+          onClick={() => setSplitOpen(true)}
+        >
+          + Second exit (sold in two parts, e.g. 50% at TP1)
+        </button>
+      )}
 
       {shown && shown.status === "closed" && (
         <div className="plan-summary">

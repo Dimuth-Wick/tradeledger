@@ -19,7 +19,7 @@ use rusqlite_migration::{M, Migrations};
 /// Bump together with adding a migration below; tests check they agree.
 /// Test-only: the app itself just runs `to_latest()` and needn't know the number.
 #[cfg(test)]
-pub const LATEST_VERSION: u32 = 4;
+pub const LATEST_VERSION: u32 = 5;
 
 pub fn migrations() -> Migrations<'static> {
     Migrations::new(vec![
@@ -48,6 +48,12 @@ pub fn migrations() -> Migrations<'static> {
                 -- one rule per fill: a newer merge/split replaces the older one
                 UNIQUE (exchange, market, symbol, fill_hash)
             ) STRICT;",
+        ),
+        // v5: two take profits and two exits (sell part at each level).
+        // JSON like {"firstPercent":"50","second":"115"}; NULL = one level.
+        M::up(
+            "ALTER TABLE trades ADD COLUMN target_split TEXT;
+             ALTER TABLE trades ADD COLUMN exit_split TEXT;",
         ),
     ])
 }

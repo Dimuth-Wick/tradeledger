@@ -103,7 +103,8 @@ const money = (d: Decimal | null) =>
 const exact = (d: Decimal | null) => (d === null ? "—" : usd(d));
 const plain = (d: Decimal) => usd(d, { round: true, sign: false });
 
-/** The KPI tiles, in display order. */
+/** The KPI tiles, in display order. Average R sits next to Net PnL:
+ *  it is the result per trade measured in risk, the number to watch. */
 export function kpis(s: Stats): Kpi[] {
   const pf = s.profitFactor ?? (s.wins > 0 && s.losses === 0 ? "∞" : "—");
   const tiles: Kpi[] = [
@@ -113,6 +114,12 @@ export function kpis(s: Stats): Kpi[] {
       title: exact(s.netPnl),
       detail: `gross ${money(s.grossPnl)} · fees ${plain(s.fees)} · funding ${money(s.funding)}`,
       tone: pnlClass(s.netPnl),
+    },
+    {
+      label: "Average R",
+      value: formatR(s.avgR),
+      detail: `${s.tradesWithR} of ${plural(s.closed, "trade", "trades")} have an R`,
+      tone: pnlClass(s.avgR),
     },
     {
       label: "Win rate",
@@ -134,12 +141,6 @@ export function kpis(s: Stats): Kpi[] {
       tone: pnlClass(s.expectancy),
     },
     {
-      label: "Average R",
-      value: formatR(s.avgR),
-      detail: `${s.tradesWithR} of ${plural(s.closed, "trade", "trades")} have an R`,
-      tone: pnlClass(s.avgR),
-    },
-    {
       label: "Avg win / loss",
       value: `${money(s.avgWin)} / ${money(s.avgLoss)}`,
       title: `${exact(s.avgWin)} / ${exact(s.avgLoss)}`,
@@ -157,21 +158,9 @@ export function kpis(s: Stats): Kpi[] {
       tone: s.maxDrawdown === "0" ? "" : "neg",
     },
     {
-      label: "Longest streaks",
-      value: `${s.maxWinStreak}W / ${s.maxLossStreak}L`,
-      detail: "wins / losses in a row",
-      tone: "",
-    },
-    {
       label: "Trades",
       value: String(s.trades),
       detail: `${s.closed} closed · ${s.open} open`,
-      tone: "",
-    },
-    {
-      label: "Avg hold time",
-      value: formatHold(s.avgHoldMs),
-      detail: "open to close",
       tone: "",
     },
   ];

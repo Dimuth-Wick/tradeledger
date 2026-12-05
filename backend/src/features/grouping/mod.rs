@@ -227,6 +227,9 @@ impl Builder {
             notes: String::new(),
             playbook_id: None,
             is_manual: false,
+            // Exits come from the fills, so no hand-entered splits.
+            target_split: None,
+            exit_split: None,
         };
         GroupedTrade {
             trade,

@@ -29,6 +29,8 @@ pub fn trade() -> Trade {
         notes: "Breakout retest".into(),
         playbook_id: None,
         is_manual: false,
+        target_split: None,
+        exit_split: None,
     }
 }
 

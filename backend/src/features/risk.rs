@@ -91,7 +91,7 @@ pub fn favourable_move(direction: Direction, from: Decimal, to: Decimal) -> Deci
     }
 }
 
-fn round_r(value: Decimal) -> Decimal {
+pub fn round_r(value: Decimal) -> Decimal {
     value.round_dp_with_strategy(R_DECIMALS, RoundingStrategy::MidpointAwayFromZero)
 }
 

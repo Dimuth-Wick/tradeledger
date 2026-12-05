@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::database as db;
 use crate::features::risk;
-use crate::features::trade_entry::TradeError;
-use crate::models::{Trade, TradeStatus, WithId};
+use crate::features::trade_entry::{self, TradeError};
+use crate::models::{TargetSplit, Trade, TradeStatus, WithId};
 
 /// What the trade detail page sends.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -22,6 +22,9 @@ pub struct JournalInput {
     pub leverage: Option<u32>,
     #[serde(default)]
     pub notes: String,
+    /// Take profit 2 and the part sold at take profit 1.
+    #[serde(default)]
+    pub target_split: Option<TargetSplit>,
 }
 
 fn invalid(msg: &str) -> TradeError {
@@ -50,14 +53,25 @@ pub fn apply(trade: &Trade, j: &JournalInput) -> Result<Trade, TradeError> {
     if let Some(stop) = j.stop_loss {
         risk::risk_per_unit(dir, plan_entry, stop)?;
     }
-    if let Some(target) = j.take_profit {
-        risk::reward_per_unit(dir, plan_entry, target)?;
+    if j.target_split.is_some() && j.take_profit.is_none() {
+        return Err(invalid("add take profit 1 before take profit 2"));
     }
-    let planned_rr = match (j.stop_loss, j.take_profit) {
-        (Some(stop), Some(target)) => Some(risk::planned_rr(dir, plan_entry, stop, target)?),
+    let reward = j
+        .take_profit
+        .map(|target| trade_entry::planned_reward(dir, plan_entry, target, j.target_split))
+        .transpose()?;
+    let planned_rr = match (j.stop_loss, reward) {
+        (Some(stop), Some(w)) => Some(risk::round_r(
+            w / risk::risk_per_unit(dir, plan_entry, stop)?,
+        )),
         _ => None,
     };
-    let r_multiple = match (j.stop_loss, trade.avg_exit, trade.status) {
+    // A two-part close uses its exact average exit.
+    let exit = match &trade.exit_split {
+        Some(split) => Some(trade_entry::split_exit_price(split)?),
+        None => trade.avg_exit,
+    };
+    let r_multiple = match (j.stop_loss, exit, trade.status) {
         (Some(stop), Some(exit), TradeStatus::Closed) => Some(risk::r_multiple(
             dir,
             plan_entry,
@@ -72,6 +86,7 @@ pub fn apply(trade: &Trade, j: &JournalInput) -> Result<Trade, TradeError> {
         planned_entry: j.planned_entry,
         stop_loss: j.stop_loss,
         take_profit: j.take_profit,
+        target_split: j.take_profit.and(j.target_split),
         leverage: j.leverage,
         notes: j.notes.clone(),
         planned_rr,
@@ -141,6 +156,24 @@ mod tests {
             (t.qty, t.avg_entry, t.net_pnl),
             (before.qty, before.avg_entry, before.net_pnl)
         );
+    }
+
+    #[test]
+    fn second_take_profit_mixes_the_planned_rr() {
+        // Risk 5; 50% at 110 (+10) and 50% at 120 (+20) → 15 ÷ 5 = 3.
+        let j = JournalInput {
+            target_split: Some(TargetSplit {
+                first_percent: dec!(50),
+                second: dec!(120),
+            }),
+            ..plan(Some(dec!(95)), Some(dec!(110)))
+        };
+        let t = apply(&long(), &j).unwrap();
+        assert_eq!(t.planned_rr, Some(dec!(3)));
+        assert_eq!(t.target_split, j.target_split);
+        // Clearing TP1 also clears TP2.
+        let cleared = apply(&t, &plan(Some(dec!(95)), None)).unwrap();
+        assert_eq!(cleared.target_split, None);
     }
 
     #[test]

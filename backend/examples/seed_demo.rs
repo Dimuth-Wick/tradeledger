@@ -234,6 +234,8 @@ fn main() {
                 take_profit: rng.chance(60).then_some(target),
                 notes: String::new(),
                 playbook_id: None,
+                target_split: None,
+                exit_split: None,
             };
             let trade = trade_entry::create(&conn, &input).expect("create fake trade");
             let won = r > Decimal::ZERO;

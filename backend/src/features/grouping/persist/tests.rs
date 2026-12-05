@@ -300,6 +300,8 @@ fn manual_trades_are_never_touched() {
             take_profit: None,
             notes: "manual".into(),
             playbook_id: None,
+            target_split: None,
+            exit_split: None,
         },
     )
     .unwrap();

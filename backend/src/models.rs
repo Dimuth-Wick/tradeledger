@@ -133,6 +133,35 @@ pub struct Trade {
     pub playbook_id: Option<i64>,
     /// true = entered by hand, false = built from imported fills.
     pub is_manual: bool,
+    /// Second take profit: part of the position sells at `take_profit`, the
+    /// rest here. `None` = one target.
+    #[serde(default)]
+    pub target_split: Option<TargetSplit>,
+    /// Closed in two parts. `avg_exit` is then their weighted average.
+    /// `None` = one exit at `avg_exit`.
+    #[serde(default)]
+    pub exit_split: Option<ExitSplit>,
+}
+
+/// Two take profits: `first_percent` of the position at TP1 (`take_profit`),
+/// the rest at `second`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TargetSplit {
+    /// 0 < percent < 100.
+    pub first_percent: Decimal,
+    pub second: Decimal,
+}
+
+/// Two exits: `first_percent` of the position sold at `first`, the rest at
+/// `second`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExitSplit {
+    pub first: Decimal,
+    /// 0 < percent < 100.
+    pub first_percent: Decimal,
+    pub second: Decimal,
 }
 
 /// Futures funding payment. Negative = paid, positive = received.

@@ -53,6 +53,28 @@ export interface Trade {
   notes: string;
   playbookId: number | null;
   isManual: boolean;
+  /** Take profit 2: part sells at `takeProfit`, the rest here. */
+  targetSplit: TargetSplit | null;
+  /** Closed in two parts; `avgExit` is then their weighted average. */
+  exitSplit: ExitSplit | null;
+}
+
+/** Mirrors Rust `models::TargetSplit`. */
+export interface TargetSplit {
+  /** Percent of the position sold at take profit 1 (0–100, exclusive). */
+  firstPercent: Decimal;
+  /** Take profit 2 price. */
+  second: Decimal;
+}
+
+/** Mirrors Rust `models::ExitSplit`. */
+export interface ExitSplit {
+  /** Exit 1 price. */
+  first: Decimal;
+  /** Percent of the position sold at exit 1 (0–100, exclusive). */
+  firstPercent: Decimal;
+  /** Exit 2 price (the rest). */
+  second: Decimal;
 }
 
 /**
@@ -83,6 +105,9 @@ export interface TradeInput {
   takeProfit?: Decimal | null;
   notes?: string;
   playbookId?: number | null;
+  targetSplit?: TargetSplit | null;
+  /** Two exits; `avgExit` is then ignored. */
+  exitSplit?: ExitSplit | null;
 }
 
 /** Mirrors Rust `journal::JournalInput`: what the trade detail page edits. */
@@ -92,6 +117,7 @@ export interface JournalInput {
   takeProfit: Decimal | null;
   leverage: number | null;
   notes: string;
+  targetSplit?: TargetSplit | null;
 }
 
 export type Outcome = "win" | "loss" | "breakeven";
@@ -242,6 +268,7 @@ export interface PlanInput {
   stopLoss: Decimal | null;
   takeProfit: Decimal | null;
   positionSize: Decimal | null;
+  targetSplit?: TargetSplit | null;
 }
 
 /** Mirrors Rust `PlanPreview`. Amounts are after the automatic fee. */
@@ -335,6 +362,8 @@ export function sizeForRisk(input: SizeInput): Promise<SizeResult> {
 export interface CloseInput {
   exitPrice: Decimal | null;
   closeTime: TimestampMs | null;
+  /** Two exits (then `exitPrice` is ignored). */
+  exitSplit?: ExitSplit | null;
 }
 
 /** The trade with this exit applied, not saved (live preview). */

@@ -4,7 +4,9 @@ import {
   hasInput,
   toLocalInputValue,
   toPlanInput,
+  toExitSplit,
   toSizeInput,
+  toTargetSplit,
   toTradeInput,
   withSuggestedSize,
   withEntryPrice,
@@ -48,6 +50,52 @@ describe("toSizeInput", () => {
 
   it("counts max loss as typed input", () => {
     expect(hasInput({ ...emptyForm(), maxLoss: "1.5" })).toBe(true);
+  });
+});
+
+describe("two take profits and two exits", () => {
+  it("sends take profit 2 with the share sold at take profit 1", () => {
+    const f = filled({
+      takeProfit: "110",
+      takeProfit2: "120",
+      tp1Percent: "60",
+    });
+    const r = toTradeInput(f);
+    expect(r.ok && r.input.targetSplit).toEqual({
+      firstPercent: "60",
+      second: "120",
+    });
+    expect(toPlanInput(f)?.targetSplit).toEqual({
+      firstPercent: "60",
+      second: "120",
+    });
+    // Empty take profit 2 = one target.
+    const one = toTradeInput(filled({ takeProfit: "110" }));
+    expect(one.ok && one.input.targetSplit).toBeNull();
+  });
+
+  it("sends two exits", () => {
+    const r = toTradeInput(
+      filled({ avgExit: "37000", exit2: "37500", exit1Percent: "30" }),
+    );
+    expect(r.ok && r.input.exitSplit).toEqual({
+      first: "37000",
+      firstPercent: "30",
+      second: "37500",
+    });
+    expect(r.ok && r.input.closeTime).not.toBeNull();
+  });
+
+  it("explains missing or broken split boxes", () => {
+    expect(() => toExitSplit("", "50", "37500")).toThrow(/first exit/);
+    expect(() => toTargetSplit("", "120")).toThrow(/percent/);
+    expect(() => toTargetSplit("50", "abc")).toThrow(/Take profit 2/);
+    expect(toTargetSplit("50", "")).toBeNull();
+    expect(toExitSplit("100", "50", " ")).toBeNull();
+    // A broken split box pauses the plan preview instead of failing it.
+    expect(
+      toPlanInput(filled({ takeProfit: "110", takeProfit2: "x" })),
+    ).toBeNull();
   });
 });
 
@@ -219,6 +267,7 @@ describe("toPlanInput", () => {
       stopLoss: "105",
       takeProfit: "90",
       positionSize: "500",
+      targetSplit: null,
     });
     expect(toPlanInput({ ...base, takeProfit: "110" })).toMatchObject({
       stopLoss: null,

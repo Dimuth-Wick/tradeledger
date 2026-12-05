@@ -265,6 +265,8 @@ fn invalid_requests_are_rejected_with_clear_errors() {
             take_profit: None,
             notes: String::new(),
             playbook_id: None,
+            target_split: None,
+            exit_split: None,
         },
     )
     .unwrap();
