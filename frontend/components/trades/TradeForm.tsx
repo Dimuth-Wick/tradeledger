@@ -25,6 +25,7 @@ import {
   type TradeFormState,
 } from "../../logic/tradeForm";
 import { useUnsavedChanges } from "../../logic/unsaved";
+import SplitSlider from "../shared/SplitSlider";
 
 /** Wait this long after the last keystroke before asking Rust for a preview. */
 const PREVIEW_DELAY_MS = 250;
@@ -379,15 +380,13 @@ export default function TradeForm({ onSaved }: Props) {
           </div>
           {showExit2 ? (
             <div className="row split-row">
-              <label>
-                Sold at the first exit (%)
-                <input
-                  inputMode="decimal"
-                  value={form.exit1Percent}
-                  onChange={(e) => set("exit1Percent", e.target.value)}
-                  placeholder="50"
-                />
-              </label>
+              <SplitSlider
+                label="Sold at exit 1"
+                first="Exit 1"
+                second="Exit 2"
+                value={form.exit1Percent}
+                onChange={(v) => set("exit1Percent", v)}
+              />
               <label>
                 Exit 2 price (the rest)
                 <input
@@ -488,15 +487,13 @@ export default function TradeForm({ onSaved }: Props) {
           </div>
           {showTp2 ? (
             <div className="row split-row">
-              <label>
-                Sold at take profit 1 (%)
-                <input
-                  inputMode="decimal"
-                  value={form.tp1Percent}
-                  onChange={(e) => set("tp1Percent", e.target.value)}
-                  placeholder="50"
-                />
-              </label>
+              <SplitSlider
+                label="Sold at take profit 1"
+                first="TP1"
+                second="TP2"
+                value={form.tp1Percent}
+                onChange={(v) => set("tp1Percent", v)}
+              />
               <label>
                 Take profit 2 (the rest)
                 <input

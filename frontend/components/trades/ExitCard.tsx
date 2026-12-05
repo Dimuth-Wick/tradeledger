@@ -8,6 +8,7 @@ import {
 import { exitDirty, exitFormFrom, toCloseInput } from "../../logic/exitForm";
 import { formatR, pnlClass, usd } from "../../logic/format";
 import { useUnsavedChanges } from "../../logic/unsaved";
+import SplitSlider from "../shared/SplitSlider";
 
 const PREVIEW_DELAY_MS = 250;
 
@@ -125,18 +126,16 @@ export default function ExitCard({
       </div>
       {showExit2 ? (
         <div className="row split-row">
-          <label>
-            Sold at the first exit (%)
-            <input
-              inputMode="decimal"
-              value={form.exit1Percent}
-              placeholder="50"
-              onChange={(e) => {
-                setForm((f) => ({ ...f, exit1Percent: e.target.value }));
-                setMessage(null);
-              }}
-            />
-          </label>
+          <SplitSlider
+            label="Sold at exit 1"
+            first="Exit 1"
+            second="Exit 2"
+            value={form.exit1Percent}
+            onChange={(v) => {
+              setForm((f) => ({ ...f, exit1Percent: v }));
+              setMessage(null);
+            }}
+          />
           <label>
             Exit 2 price (the rest)
             <input

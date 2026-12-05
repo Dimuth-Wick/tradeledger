@@ -19,7 +19,7 @@ use rusqlite_migration::{M, Migrations};
 /// Bump together with adding a migration below; tests check they agree.
 /// Test-only: the app itself just runs `to_latest()` and needn't know the number.
 #[cfg(test)]
-pub const LATEST_VERSION: u32 = 5;
+pub const LATEST_VERSION: u32 = 6;
 
 pub fn migrations() -> Migrations<'static> {
     Migrations::new(vec![
@@ -55,8 +55,32 @@ pub fn migrations() -> Migrations<'static> {
             "ALTER TABLE trades ADD COLUMN target_split TEXT;
              ALTER TABLE trades ADD COLUMN exit_split TEXT;",
         ),
+        // v6: playbooks become "trading rules": one formatted note plus
+        // images. Old checklist rules are folded into the note as a list.
+        M::up(V6_RULE_NOTES),
     ])
 }
+
+const V6_RULE_NOTES: &str = "
+CREATE TABLE playbook_images (
+    id          INTEGER PRIMARY KEY,
+    playbook_id INTEGER NOT NULL REFERENCES playbooks(id) ON DELETE CASCADE,
+    file_name   TEXT    NOT NULL,
+    caption     TEXT    NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL
+) STRICT;
+
+UPDATE playbooks
+   SET description = trim(
+         description || char(10) || char(10) ||
+         (SELECT group_concat('- ' || r.text, char(10) ORDER BY r.position, r.id)
+            FROM playbook_rules r WHERE r.playbook_id = playbooks.id),
+         char(10))
+ WHERE EXISTS (SELECT 1 FROM playbook_rules r WHERE r.playbook_id = playbooks.id);
+
+DELETE FROM playbook_checks;
+DELETE FROM playbook_rules;
+";
 
 const V3_ALLOCATIONS: &str = "
 -- SQLite can't drop a column that has a foreign key, so fills is rebuilt
@@ -290,6 +314,7 @@ mod tests {
             "grouping_overrides",
             "import_batches",
             "playbook_checks",
+            "playbook_images",
             "playbook_rules",
             "playbooks",
             "screenshots",
@@ -358,5 +383,43 @@ mod tests {
             })
             .unwrap();
         assert_eq!(theme, "\"dark\"");
+    }
+
+    /// v5 → v6 folds checklist rules into the playbook note, in order.
+    #[test]
+    fn upgrades_to_v6_folding_rules_into_the_note() {
+        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrations().to_version(&mut conn, 5).unwrap();
+        conn.execute_batch(
+            "INSERT INTO playbooks (id, name, description) VALUES (1, 'Breakout', 'Clean range');
+             INSERT INTO playbooks (id, name, description) VALUES (2, 'Empty', 'Just text');
+             INSERT INTO playbook_rules (playbook_id, text, position) VALUES (1, 'Second', 1);
+             INSERT INTO playbook_rules (playbook_id, text, position) VALUES (1, 'First', 0);",
+        )
+        .unwrap();
+
+        migrations().to_latest(&mut conn).unwrap();
+
+        let note = |id: i64| -> String {
+            conn.query_row(
+                "SELECT description FROM playbooks WHERE id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(
+            note(1),
+            "Clean range
+
+- First
+- Second"
+        );
+        assert_eq!(note(2), "Just text");
+        let rules: i64 = conn
+            .query_row("SELECT COUNT(*) FROM playbook_rules", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(rules, 0);
     }
 }

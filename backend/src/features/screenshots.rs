@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use rusqlite::Connection;
 use thiserror::Error;
 
-use crate::database::screenshots::Screenshot;
+use crate::database::screenshots::{Kind, Screenshot};
 use crate::database::{self as db, DbError};
 use crate::models::TimestampMs;
 
@@ -79,22 +79,27 @@ pub fn mime_for(file_name: &str) -> &'static str {
     }
 }
 
-/// Only names this module generates: letters, digits, '-', one '.ext'.
+/// Only names this module generates (`t…` trade, `p…` rule image):
+/// letters, digits, '-', one '.ext'.
 pub(crate) fn is_generated_name(name: &str) -> bool {
     let Some((stem, ext)) = name.rsplit_once('.') else {
         return false;
     };
-    name.starts_with('t')
+    (name.starts_with('t') || name.starts_with('p'))
         && !stem.is_empty()
         && stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
         && matches!(ext, "png" | "jpg" | "gif" | "webp")
 }
 
-fn new_file_name(trade_id: i64, now: TimestampMs, ext: &str) -> String {
+fn new_file_name(kind: Kind, owner_id: i64, now: TimestampMs, ext: &str) -> String {
     // The counter keeps two pastes in the same millisecond apart.
     static COUNTER: AtomicU32 = AtomicU32::new(0);
     let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("t{trade_id}-{now}-{n}.{ext}")
+    let prefix = match kind {
+        Kind::Trade => 't',
+        Kind::Rule => 'p',
+    };
+    format!("{prefix}{owner_id}-{now}-{n}.{ext}")
 }
 
 fn clean_caption(caption: &str) -> Result<String, ShotError> {
@@ -110,7 +115,8 @@ fn clean_caption(caption: &str) -> Result<String, ShotError> {
 pub fn add(
     conn: &Connection,
     dir: &Path,
-    trade_id: i64,
+    kind: Kind,
+    owner_id: i64,
     bytes: &[u8],
     caption: &str,
     now: TimestampMs,
@@ -120,19 +126,26 @@ pub fn add(
     }
     let ext = detect_image(bytes).ok_or(ShotError::NotAnImage)?;
     let caption = clean_caption(caption)?;
-    if db::trades::get(conn, trade_id)?.is_none() {
-        return Err(ShotError::NotFound("trade"));
+    let found = match kind {
+        Kind::Trade => db::trades::get(conn, owner_id)?.is_some(),
+        Kind::Rule => db::playbooks::exists(conn, owner_id)?,
+    };
+    if !found {
+        return Err(ShotError::NotFound(match kind {
+            Kind::Trade => "trade",
+            Kind::Rule => "trading rules",
+        }));
     }
 
     fs::create_dir_all(dir)?;
-    let file_name = new_file_name(trade_id, now, ext);
+    let file_name = new_file_name(kind, owner_id, now, ext);
     let path = dir.join(&file_name);
     fs::write(&path, bytes)?;
 
-    match db::screenshots::insert(conn, trade_id, &file_name, &caption, now) {
+    match db::screenshots::insert(conn, kind, owner_id, &file_name, &caption, now) {
         Ok(id) => Ok(Screenshot {
             id,
-            trade_id,
+            owner_id,
             file_name,
             caption,
             created_at: now,
@@ -144,13 +157,18 @@ pub fn add(
     }
 }
 
-pub fn list(conn: &Connection, trade_id: i64) -> Result<Vec<Screenshot>, ShotError> {
-    Ok(db::screenshots::list_for_trade(conn, trade_id)?)
+pub fn list(conn: &Connection, kind: Kind, owner_id: i64) -> Result<Vec<Screenshot>, ShotError> {
+    Ok(db::screenshots::list_for(conn, kind, owner_id)?)
 }
 
 /// The image bytes and their MIME type, for display.
-pub fn read(conn: &Connection, dir: &Path, id: i64) -> Result<(Vec<u8>, &'static str), ShotError> {
-    let shot = db::screenshots::get(conn, id)?.ok_or(ShotError::NotFound("screenshot"))?;
+pub fn read(
+    conn: &Connection,
+    dir: &Path,
+    kind: Kind,
+    id: i64,
+) -> Result<(Vec<u8>, &'static str), ShotError> {
+    let shot = db::screenshots::get(conn, kind, id)?.ok_or(ShotError::NotFound("screenshot"))?;
     if !is_generated_name(&shot.file_name) {
         return Err(ShotError::NotFound("screenshot file"));
     }
@@ -161,17 +179,17 @@ pub fn read(conn: &Connection, dir: &Path, id: i64) -> Result<(Vec<u8>, &'static
     }
 }
 
-pub fn set_caption(conn: &Connection, id: i64, caption: &str) -> Result<(), ShotError> {
+pub fn set_caption(conn: &Connection, kind: Kind, id: i64, caption: &str) -> Result<(), ShotError> {
     let caption = clean_caption(caption)?;
-    db::screenshots::set_caption(conn, id, &caption)?
+    db::screenshots::set_caption(conn, kind, id, &caption)?
         .then_some(())
         .ok_or(ShotError::NotFound("screenshot"))
 }
 
 /// Removes the row, then the file. A file that's already gone is fine.
-pub fn delete(conn: &Connection, dir: &Path, id: i64) -> Result<(), ShotError> {
-    let shot = db::screenshots::get(conn, id)?.ok_or(ShotError::NotFound("screenshot"))?;
-    db::screenshots::delete(conn, id)?;
+pub fn delete(conn: &Connection, dir: &Path, kind: Kind, id: i64) -> Result<(), ShotError> {
+    let shot = db::screenshots::get(conn, kind, id)?.ok_or(ShotError::NotFound("screenshot"))?;
+    db::screenshots::delete(conn, kind, id)?;
     if is_generated_name(&shot.file_name) {
         match fs::remove_file(dir.join(&shot.file_name)) {
             Ok(()) => {}

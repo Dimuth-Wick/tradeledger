@@ -51,6 +51,7 @@ fn add_writes_file_and_row_then_read_and_delete() {
     let shot = add(
         &conn,
         &dir,
+        Kind::Trade,
         trade,
         PNG,
         "  entry on retest  ",
@@ -65,24 +66,27 @@ fn add_writes_file_and_row_then_read_and_delete() {
     assert_eq!(shot.caption, "entry on retest");
     assert_eq!(files_in(&dir), std::slice::from_ref(&shot.file_name));
 
-    let (bytes, mime) = read(&conn, &dir, shot.id).unwrap();
+    let (bytes, mime) = read(&conn, &dir, Kind::Trade, shot.id).unwrap();
     assert_eq!((bytes.as_slice(), mime), (PNG, "image/png"));
-    assert_eq!(list(&conn, trade).unwrap(), vec![shot.clone()]);
+    assert_eq!(list(&conn, Kind::Trade, trade).unwrap(), vec![shot.clone()]);
 
-    set_caption(&conn, shot.id, "exit too early").unwrap();
-    assert_eq!(list(&conn, trade).unwrap()[0].caption, "exit too early");
+    set_caption(&conn, Kind::Trade, shot.id, "exit too early").unwrap();
+    assert_eq!(
+        list(&conn, Kind::Trade, trade).unwrap()[0].caption,
+        "exit too early"
+    );
 
-    delete(&conn, &dir, shot.id).unwrap();
+    delete(&conn, &dir, Kind::Trade, shot.id).unwrap();
     assert!(files_in(&dir).is_empty());
-    assert!(list(&conn, trade).unwrap().is_empty());
+    assert!(list(&conn, Kind::Trade, trade).unwrap().is_empty());
     let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn two_images_in_the_same_millisecond_get_different_files() {
     let (conn, dir, trade) = setup("same-ms");
-    let a = add(&conn, &dir, trade, PNG, "", 5).unwrap();
-    let b = add(&conn, &dir, trade, JPG, "", 5).unwrap();
+    let a = add(&conn, &dir, Kind::Trade, trade, PNG, "", 5).unwrap();
+    let b = add(&conn, &dir, Kind::Trade, trade, JPG, "", 5).unwrap();
     assert_ne!(a.file_name, b.file_name);
     assert_eq!(files_in(&dir).len(), 2);
     let _ = fs::remove_dir_all(&dir);
@@ -92,21 +96,21 @@ fn two_images_in_the_same_millisecond_get_different_files() {
 fn rejects_bad_input_without_leaving_files() {
     let (conn, dir, trade) = setup("reject");
     assert!(matches!(
-        add(&conn, &dir, trade, b"hello", "", 1),
+        add(&conn, &dir, Kind::Trade, trade, b"hello", "", 1),
         Err(ShotError::NotAnImage)
     ));
     let big = [PNG, &vec![0u8; MAX_BYTES]].concat();
     assert!(matches!(
-        add(&conn, &dir, trade, &big, "", 1),
+        add(&conn, &dir, Kind::Trade, trade, &big, "", 1),
         Err(ShotError::TooLarge)
     ));
     let long = "x".repeat(MAX_CAPTION + 1);
     assert!(matches!(
-        add(&conn, &dir, trade, PNG, &long, 1),
+        add(&conn, &dir, Kind::Trade, trade, PNG, &long, 1),
         Err(ShotError::CaptionTooLong)
     ));
     assert!(matches!(
-        add(&conn, &dir, 999, PNG, "", 1),
+        add(&conn, &dir, Kind::Trade, 999, PNG, "", 1),
         Err(ShotError::NotFound("trade"))
     ));
     assert!(files_in(&dir).is_empty());
@@ -120,7 +124,7 @@ fn failed_row_insert_removes_the_written_file() {
          BEGIN SELECT RAISE(ABORT, 'boom'); END;",
     )
     .unwrap();
-    assert!(add(&conn, &dir, trade, PNG, "", 1).is_err());
+    assert!(add(&conn, &dir, Kind::Trade, trade, PNG, "", 1).is_err());
     assert!(files_in(&dir).is_empty());
     let _ = fs::remove_dir_all(&dir);
 }
@@ -128,20 +132,20 @@ fn failed_row_insert_removes_the_written_file() {
 #[test]
 fn missing_file_and_unknown_ids_are_clear_errors() {
     let (conn, dir, trade) = setup("missing");
-    let shot = add(&conn, &dir, trade, PNG, "", 1).unwrap();
+    let shot = add(&conn, &dir, Kind::Trade, trade, PNG, "", 1).unwrap();
     fs::remove_file(dir.join(&shot.file_name)).unwrap();
     assert!(matches!(
-        read(&conn, &dir, shot.id),
+        read(&conn, &dir, Kind::Trade, shot.id),
         Err(ShotError::NotFound("screenshot file"))
     ));
     // Deleting still works when the file is already gone.
-    delete(&conn, &dir, shot.id).unwrap();
+    delete(&conn, &dir, Kind::Trade, shot.id).unwrap();
     assert!(matches!(
-        read(&conn, &dir, 999),
+        read(&conn, &dir, Kind::Trade, 999),
         Err(ShotError::NotFound("screenshot"))
     ));
     assert!(matches!(
-        set_caption(&conn, 999, "x"),
+        set_caption(&conn, Kind::Trade, 999, "x"),
         Err(ShotError::NotFound(_))
     ));
     let _ = fs::remove_dir_all(&dir);
@@ -150,17 +154,20 @@ fn missing_file_and_unknown_ids_are_clear_errors() {
 #[test]
 fn a_tampered_file_name_is_never_used_as_a_path() {
     let (conn, dir, trade) = setup("tamper");
-    let id = db::screenshots::insert(&conn, trade, "../../secret.txt", "", 1).unwrap();
-    assert!(matches!(read(&conn, &dir, id), Err(ShotError::NotFound(_))));
-    delete(&conn, &dir, id).unwrap(); // row goes, nothing outside the folder is touched
+    let id = db::screenshots::insert(&conn, Kind::Trade, trade, "../../secret.txt", "", 1).unwrap();
+    assert!(matches!(
+        read(&conn, &dir, Kind::Trade, id),
+        Err(ShotError::NotFound(_))
+    ));
+    delete(&conn, &dir, Kind::Trade, id).unwrap(); // row goes, nothing outside the folder is touched
 }
 
 #[test]
 fn deleting_a_trade_leaves_files_that_startup_prunes() {
     let (conn, dir, trade) = setup("prune");
     let keep_trade = db::trades::insert(&conn, &test_data::trade()).unwrap();
-    let gone = add(&conn, &dir, trade, PNG, "", 1).unwrap();
-    let kept = add(&conn, &dir, keep_trade, PNG, "", 2).unwrap();
+    let gone = add(&conn, &dir, Kind::Trade, trade, PNG, "", 1).unwrap();
+    let kept = add(&conn, &dir, Kind::Trade, keep_trade, PNG, "", 2).unwrap();
     // A file the app didn't create must survive pruning.
     fs::write(dir.join("my-notes.txt"), b"user file").unwrap();
 
@@ -185,4 +192,33 @@ fn folder_sits_next_to_the_database() {
         dir_for(Path::new("C:/data/TradeLedger/tradeledger.db")),
         Path::new("C:/data/TradeLedger/screenshots")
     );
+}
+
+#[test]
+fn rule_images_live_beside_trade_screenshots() {
+    let (conn, dir, trade) = setup("rules");
+    let rules = db::playbooks::insert(&conn, "Breakout", "").unwrap();
+    let img = add(&conn, &dir, Kind::Rule, rules, PNG, "", 7).unwrap();
+    assert!(img.file_name.starts_with(&format!("p{rules}-7-")));
+    assert!(is_generated_name(&img.file_name));
+    let shot = add(&conn, &dir, Kind::Trade, trade, JPG, "", 8).unwrap();
+
+    // Each list only has its own kind, even when the ids are the same.
+    assert_eq!(list(&conn, Kind::Rule, rules).unwrap(), vec![img.clone()]);
+    assert_eq!(list(&conn, Kind::Trade, trade).unwrap(), vec![shot.clone()]);
+    assert_eq!(
+        read(&conn, &dir, Kind::Rule, img.id).unwrap().1,
+        "image/png"
+    );
+    assert!(matches!(
+        add(&conn, &dir, Kind::Rule, 999, PNG, "", 1),
+        Err(ShotError::NotFound("trading rules"))
+    ));
+
+    // Deleting the rules card leaves its file until startup prunes it;
+    // the trade's screenshot stays.
+    db::playbooks::delete(&conn, rules).unwrap();
+    assert_eq!(prune_orphans(&conn, &dir).unwrap(), 1);
+    assert_eq!(files_in(&dir), vec![shot.file_name]);
+    let _ = fs::remove_dir_all(&dir);
 }

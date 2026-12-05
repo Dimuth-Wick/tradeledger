@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import {
   addScreenshot,
+  deleteScreenshot,
+  listScreenshots,
   confirmImport,
   createCustomField,
   createTag,
@@ -321,6 +323,22 @@ describe("trade commands", () => {
     await addScreenshot(7, bytes, "entry ✓");
     expect(invokeMock).toHaveBeenCalledWith("add_screenshot", bytes, {
       headers: { "x-trade-id": "7", "x-caption": "entry%20%E2%9C%93" },
+    });
+  });
+
+  it("rule images use the rule id header and list argument", async () => {
+    const bytes = new Uint8Array([0x89, 0x50]);
+    await addScreenshot(3, bytes, "", "rule");
+    expect(invokeMock).toHaveBeenCalledWith("add_screenshot", bytes, {
+      headers: { "x-rule-id": "3", "x-caption": "" },
+    });
+    invokeMock.mockResolvedValue([]);
+    await listScreenshots(3, "rule");
+    expect(invokeMock).toHaveBeenCalledWith("list_screenshots", { ruleId: 3 });
+    await deleteScreenshot(9, "rule");
+    expect(invokeMock).toHaveBeenCalledWith("delete_screenshot", {
+      id: 9,
+      kind: "rule",
     });
   });
 

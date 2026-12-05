@@ -107,7 +107,7 @@ function Shell() {
                 ["trades", "Trades"],
                 ["reports", "Reports"],
                 ["import", "Import"],
-                ["playbooks", "Playbooks"],
+                ["playbooks", "Trading rules"],
                 ["settings", "Settings"],
               ] as const
             ).map(([id, label]) => (

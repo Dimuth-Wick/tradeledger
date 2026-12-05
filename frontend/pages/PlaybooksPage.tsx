@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import MarkdownEditor from "../components/shared/MarkdownEditor";
+import Notes from "../components/trades/Notes";
+import Screenshots from "../components/trades/Screenshots";
 import {
   createPlaybook,
   deletePlaybook,
@@ -7,247 +10,206 @@ import {
   updatePlaybook,
   type Playbook,
   type PlaybookStats,
-  type ReportRow,
 } from "../connection/backend";
 import { formatR, pnlClass, usd } from "../logic/format";
-import {
-  draftOf,
-  moveRule,
-  newRule,
-  playbookDirty,
-  toRuleInputs,
-  type PlaybookDraft,
-} from "../logic/playbooks";
-import { profitFactorText } from "../logic/reports";
+import { draftOf, rulesDirty, type RulesDraft } from "../logic/playbooks";
 import { useUnsavedChanges } from "../logic/unsaved";
 
-/** Setups with a rules checklist, and how each one performs. */
+const STARTER = `## Entry
+-
+
+## Exit
+-
+
+## Risk
+- `;
+
+/** Your trading rules: one card per setup, with notes and images. */
 export default function PlaybooksPage() {
-  const [playbooks, setPlaybooks] = useState<Playbook[] | null>(null);
+  const [cards, setCards] = useState<Playbook[] | null>(null);
   const [stats, setStats] = useState<PlaybookStats[]>([]);
   const [error, setError] = useState<string | null>(null);
-  // null = list only; "new" or a playbook id = that editor is open.
+  // null = list only; "new" or a card id = that editor is open.
   const [editing, setEditing] = useState<"new" | number | null>(null);
 
   const reload = useCallback(() => {
-    listPlaybooks().then(setPlaybooks, (err) => setError(String(err)));
+    listPlaybooks().then(setCards, (err) => setError(String(err)));
     playbookStats().then(setStats, () => setStats([]));
   }, []);
   useEffect(reload, [reload]);
 
-  async function act(run: () => Promise<unknown>): Promise<boolean> {
+  async function save(p: Playbook | null, d: RulesDraft) {
     setError(null);
     try {
-      await run();
+      if (p) {
+        await updatePlaybook(p.id, d.name, d.note, []);
+        setEditing(null);
+      } else {
+        // Stay in the editor so images can be added straight away.
+        const id = await createPlaybook(d.name, d.note, []);
+        setEditing(id);
+      }
       reload();
-      return true;
     } catch (err) {
       setError(String(err));
-      return false;
     }
   }
 
-  async function save(p: Playbook | null, d: PlaybookDraft) {
-    const rules = toRuleInputs(d.rules);
-    const ok = await act(() =>
-      p
-        ? updatePlaybook(p.id, d.name, d.description, rules)
-        : createPlaybook(
-            d.name,
-            d.description,
-            rules.map((r) => r.text),
-          ),
-    );
-    if (ok) setEditing(null);
+  async function remove(id: number) {
+    setError(null);
+    try {
+      await deletePlaybook(id);
+      reload();
+    } catch (err) {
+      setError(String(err));
+    }
   }
 
   return (
     <section className="playbooks-page">
       <div className="heading-row">
-        <h2>Playbooks</h2>
+        <h2>Trading rules</h2>
+        <span className="spacer" />
         {editing === null && (
-          <button type="button" onClick={() => setEditing("new")}>
-            New playbook
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setEditing("new")}
+          >
+            + New rules
           </button>
         )}
       </div>
       <p className="hint">
-        A playbook is one setup you trade, with the rules it needs. On a trade's
-        page, pick the playbook and tick the rules you followed. Here you see
-        whether following every rule pays.
+        Write down how you trade each setup. Pick the rules on a trade's page to
+        see how they perform.
       </p>
       {error && <p className="status error">{error}</p>}
 
       {editing === "new" && (
-        <PlaybookEditor
-          playbook={null}
+        <RulesEditor
+          card={null}
           onSave={(d) => save(null, d)}
           onCancel={() => setEditing(null)}
         />
       )}
 
-      {playbooks?.length === 0 && editing !== "new" && (
-        <p className="hint">No playbooks yet.</p>
+      {cards?.length === 0 && editing !== "new" && (
+        <div className="card rules-empty">
+          <p>No trading rules yet.</p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setEditing("new")}
+          >
+            Write your first rules
+          </button>
+        </div>
       )}
 
-      {playbooks?.map((p) =>
-        editing === p.id ? (
-          <PlaybookEditor
-            key={p.id}
-            playbook={p}
-            onSave={(d) => save(p, d)}
-            onCancel={() => setEditing(null)}
-          />
-        ) : (
-          <PlaybookCard
-            key={p.id}
-            playbook={p}
-            stats={stats.find((s) => s.playbookId === p.id)}
-            canEdit={editing === null}
-            onEdit={() => setEditing(p.id)}
-            onDelete={() => act(() => deletePlaybook(p.id))}
-          />
-        ),
-      )}
+      <div className="rules-grid">
+        {cards?.map((p) =>
+          editing === p.id ? (
+            <RulesEditor
+              key={p.id}
+              card={p}
+              onSave={(d) => save(p, d)}
+              onCancel={() => setEditing(null)}
+            />
+          ) : (
+            <RulesCard
+              key={p.id}
+              card={p}
+              stats={stats.find((s) => s.playbookId === p.id)}
+              canEdit={editing === null}
+              onEdit={() => setEditing(p.id)}
+              onDelete={() => remove(p.id)}
+            />
+          ),
+        )}
+      </div>
     </section>
   );
 }
 
-function PlaybookEditor({
-  playbook,
+function RulesEditor({
+  card,
   onSave,
   onCancel,
 }: {
-  playbook: Playbook | null;
-  onSave: (d: PlaybookDraft) => void;
+  card: Playbook | null;
+  onSave: (d: RulesDraft) => void;
   onCancel: () => void;
 }) {
-  const [d, setD] = useState<PlaybookDraft>(() => draftOf(playbook));
-  const dirty = playbookDirty(playbook, d);
+  const [d, setD] = useState<RulesDraft>(() =>
+    card ? draftOf(card) : { name: "", note: STARTER },
+  );
+  const dirty = card ? rulesDirty(card, d) : d.name.trim() !== "";
   useUnsavedChanges(dirty);
-
-  const setRule = (key: string, text: string) =>
-    setD((x) => ({
-      ...x,
-      rules: x.rules.map((r) => (r.key === key ? { ...r, text } : r)),
-    }));
 
   return (
     <form
-      className="card playbook-editor"
+      className="card rules-editor"
       onSubmit={(e) => {
         e.preventDefault();
         onSave(d);
       }}
     >
-      <label>
-        Name
-        <input
-          aria-label="Playbook name"
-          value={d.name}
-          placeholder="e.g. Breakout retest"
-          onChange={(e) => setD({ ...d, name: e.target.value })}
-        />
-      </label>
-      <label>
-        Description
-        <textarea
-          aria-label="Playbook description"
-          rows={2}
-          value={d.description}
-          placeholder="When to use it, what the setup looks like"
-          onChange={(e) => setD({ ...d, description: e.target.value })}
-        />
-      </label>
-      <fieldset className="rules-edit">
-        <legend>Rules (checklist, in order)</legend>
-        {d.rules.map((r, i) => (
-          <div key={r.key} className="rule-row">
-            <span className="rule-num">{i + 1}.</span>
-            <input
-              aria-label={`Rule ${i + 1}`}
-              value={r.text}
-              placeholder="e.g. Higher timeframe trend agrees"
-              onChange={(e) => setRule(r.key, e.target.value)}
-            />
-            <button
-              type="button"
-              aria-label={`Move rule ${i + 1} up`}
-              disabled={i === 0}
-              onClick={() => setD({ ...d, rules: moveRule(d.rules, i, -1) })}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              aria-label={`Move rule ${i + 1} down`}
-              disabled={i === d.rules.length - 1}
-              onClick={() => setD({ ...d, rules: moveRule(d.rules, i, 1) })}
-            >
-              ↓
-            </button>
-            <button
-              type="button"
-              aria-label={`Remove rule ${i + 1}`}
-              onClick={() =>
-                setD({ ...d, rules: d.rules.filter((x) => x.key !== r.key) })
-              }
-            >
-              ✕
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="link"
-          onClick={() => setD({ ...d, rules: [...d.rules, newRule()] })}
-        >
-          + Add rule
-        </button>
-        {playbook && playbook.usedBy > 0 && (
-          <p className="hint">
-            Removing a rule also removes its tick from {playbook.usedBy} linked
-            trade{playbook.usedBy === 1 ? "" : "s"}.
-          </p>
-        )}
-      </fieldset>
+      <input
+        className="rules-title-input"
+        aria-label="Title"
+        value={d.name}
+        placeholder="Title, e.g. Breakout retest"
+        onChange={(e) => setD({ ...d, name: e.target.value })}
+      />
+      <MarkdownEditor
+        label="Rules"
+        value={d.note}
+        rows={12}
+        placeholder="Your rules: when to enter, when to exit, how much to risk…"
+        onChange={(note) => setD({ ...d, note })}
+      />
+      <h3 className="rules-sub">Images</h3>
+      {card ? (
+        <Screenshots ownerId={card.id} kind="rule" />
+      ) : (
+        <p className="hint">Save first, then add chart images here.</p>
+      )}
       <div className="actions">
         <button
           type="submit"
           className="primary"
           disabled={!dirty || d.name.trim() === ""}
         >
-          {playbook ? "Save playbook" : "Add playbook"}
+          {card ? "Save" : "Save and add images"}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {card && !dirty ? "Done" : "Cancel"}
         </button>
       </div>
     </form>
   );
 }
 
-function PlaybookCard({
-  playbook: p,
+function RulesCard({
+  card: p,
   stats,
   canEdit,
   onEdit,
   onDelete,
 }: {
-  playbook: Playbook;
+  card: Playbook;
   stats: PlaybookStats | undefined;
   canEdit: boolean;
   onEdit: () => void;
-  onDelete: () => Promise<boolean>;
+  onDelete: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const all = stats?.all;
   return (
-    <article className="card playbook-card">
+    <article className="card rules-card">
       <div className="heading-row">
         <h3>{p.name}</h3>
-        <span className="hint">
-          used on {p.usedBy} trade{p.usedBy === 1 ? "" : "s"}
-        </span>
         <span className="spacer" />
         {canEdit && (
           <button type="button" onClick={onEdit}>
@@ -257,8 +219,8 @@ function PlaybookCard({
         {confirming ? (
           <span className="confirm-inline">
             {p.usedBy > 0
-              ? `Delete it? ${p.usedBy} trade(s) keep existing, without a playbook.`
-              : "Delete this playbook?"}
+              ? `Delete? ${p.usedBy} trade(s) keep existing, unlinked.`
+              : "Delete these rules?"}
             <button type="button" className="danger" onClick={onDelete}>
               Delete
             </button>
@@ -272,83 +234,38 @@ function PlaybookCard({
             className="link danger-link"
             onClick={() => setConfirming(true)}
           >
-            Delete playbook
+            Delete
           </button>
         )}
       </div>
-      {p.description && <p className="playbook-desc">{p.description}</p>}
-      {p.rules.length > 0 ? (
-        <ol className="rules-list">
-          {p.rules.map((r) => (
-            <li key={r.id}>{r.text}</li>
-          ))}
-        </ol>
+
+      {all && all.trades > 0 ? (
+        <dl className="rules-stats">
+          <div>
+            <dt>Trades</dt>
+            <dd>{all.trades}</dd>
+          </div>
+          <div>
+            <dt>Win rate</dt>
+            <dd>{all.winRate === null ? "—" : `${all.winRate}%`}</dd>
+          </div>
+          <div>
+            <dt>Net PnL</dt>
+            <dd className={pnlClass(all.netPnl)}>
+              {usd(all.netPnl, { round: true })}
+            </dd>
+          </div>
+          <div>
+            <dt>Avg R</dt>
+            <dd className={pnlClass(all.avgR)}>{formatR(all.avgR)}</dd>
+          </div>
+        </dl>
       ) : (
-        <p className="hint">No rules yet. Edit the playbook to add them.</p>
+        <p className="hint">Not used on a closed trade yet.</p>
       )}
 
-      {stats && stats.all.trades > 0 ? (
-        <>
-          <table className="trade-list report-table playbook-stats">
-            <thead>
-              <tr>
-                <th scope="col" />
-                <th scope="col" className="num">
-                  Trades
-                </th>
-                <th scope="col" className="num">
-                  Win rate
-                </th>
-                <th scope="col" className="num">
-                  Net PnL
-                </th>
-                <th scope="col" className="num">
-                  Avg / trade
-                </th>
-                <th scope="col" className="num">
-                  Profit factor
-                </th>
-                <th scope="col" className="num">
-                  Avg R
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <StatsRow label="All closed trades" r={stats.all} />
-              <StatsRow label="Followed every rule" r={stats.followed} />
-              <StatsRow label="Skipped a rule" r={stats.broke} />
-            </tbody>
-          </table>
-          {stats.adherence !== null && (
-            <p className="hint">
-              On average {stats.adherence}% of the rules were followed.
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="hint">
-          No closed trades with this playbook yet. Pick it on a trade's page.
-        </p>
-      )}
+      <Notes text={p.description} />
+      <Screenshots ownerId={p.id} kind="rule" canAdd={false} />
     </article>
-  );
-}
-
-function StatsRow({ label, r }: { label: string; r: ReportRow }) {
-  const money = (d: string | null) =>
-    d === null ? "—" : usd(d, { round: true });
-  const empty = r.trades === 0;
-  return (
-    <tr className={empty ? "empty" : ""}>
-      <th scope="row">{label}</th>
-      <td className="num">{r.trades}</td>
-      <td className="num">{r.winRate === null ? "—" : `${r.winRate}%`}</td>
-      <td className={`num ${pnlClass(r.netPnl)}`}>
-        {empty ? "—" : money(r.netPnl)}
-      </td>
-      <td className={`num ${pnlClass(r.avgPnl)}`}>{money(r.avgPnl)}</td>
-      <td className="num">{profitFactorText(r)}</td>
-      <td className={`num ${pnlClass(r.avgR)}`}>{formatR(r.avgR)}</td>
-    </tr>
   );
 }

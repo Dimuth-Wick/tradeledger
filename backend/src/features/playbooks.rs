@@ -15,7 +15,7 @@ use crate::features::reports::{self, ReportRow};
 use crate::models::{Trade, TradeStatus, WithId};
 
 const MAX_NAME: usize = 60;
-const MAX_DESCRIPTION: usize = 1000;
+const MAX_DESCRIPTION: usize = 20_000;
 const MAX_RULE: usize = 200;
 const MAX_RULES: usize = 30;
 

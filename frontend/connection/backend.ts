@@ -620,50 +620,68 @@ export function setCustomValues(
   return invoke<FieldValue[]>("set_custom_values", { tradeId, values });
 }
 
+/** What an image belongs to: a trade, or a trading-rules card. */
+export type ShotKind = "trade" | "rule";
+
 /** Mirrors Rust `db::screenshots::Screenshot`. */
 export interface Screenshot {
   id: number;
-  tradeId: number;
+  /** The trade id, or the rules card id for a rule image. */
+  ownerId: number;
   fileName: string;
   caption: string;
   createdAt: TimestampMs;
 }
 
 /**
- * Sends the image as raw bytes (no base64). Trade id and caption go in
+ * Sends the image as raw bytes (no base64). Owner id and caption go in
  * headers; the caption is URI-encoded because headers must be ASCII.
  */
 export function addScreenshot(
-  tradeId: number,
+  ownerId: number,
   bytes: Uint8Array,
   caption = "",
+  kind: ShotKind = "trade",
 ): Promise<Screenshot> {
   return invoke<Screenshot>("add_screenshot", bytes, {
     headers: {
-      "x-trade-id": String(tradeId),
+      [kind === "trade" ? "x-trade-id" : "x-rule-id"]: String(ownerId),
       "x-caption": encodeURIComponent(caption),
     },
   });
 }
 
-export function listScreenshots(tradeId: number): Promise<Screenshot[]> {
-  return invoke<Screenshot[]>("list_screenshots", { tradeId });
+export function listScreenshots(
+  ownerId: number,
+  kind: ShotKind = "trade",
+): Promise<Screenshot[]> {
+  return invoke<Screenshot[]>(
+    "list_screenshots",
+    kind === "trade" ? { tradeId: ownerId } : { ruleId: ownerId },
+  );
 }
 
 /** Raw image bytes, for a Blob URL. */
-export function screenshotImage(id: number): Promise<ArrayBuffer> {
-  return invoke<ArrayBuffer>("screenshot_image", { id });
+export function screenshotImage(
+  id: number,
+  kind: ShotKind = "trade",
+): Promise<ArrayBuffer> {
+  return invoke<ArrayBuffer>("screenshot_image", { id, kind });
 }
 
 export function setScreenshotCaption(
   id: number,
   caption: string,
+  kind: ShotKind = "trade",
 ): Promise<void> {
-  return invoke<void>("set_screenshot_caption", { id, caption });
+  return invoke<void>("set_screenshot_caption", { id, caption, kind });
 }
 
-export function deleteScreenshot(id: number): Promise<void> {
-  return invoke<void>("delete_screenshot", { id });
+export function deleteScreenshot(
+  id: number,
+  kind: ShotKind = "trade",
+): Promise<void> {
+  return invoke<void>("delete_screenshot", { id, kind });
 }
 
 /** Dashboard stats for the same filters as the trade log. */

@@ -40,8 +40,9 @@ import {
   toJournalInput,
   type JournalForm,
 } from "../logic/journalForm";
-import { checklistDirty, followedText } from "../logic/playbooks";
+import { checklistDirty } from "../logic/playbooks";
 import { useUnsavedChanges } from "../logic/unsaved";
+import SplitSlider from "../components/shared/SplitSlider";
 
 const PREVIEW_DELAY_MS = 250;
 
@@ -280,8 +281,8 @@ function Detail({
         <p className="hint">
           This trade was imported: its pair, size, prices and dates come from
           the Binance file (use Fills / Merge in the trade log to regroup it).
-          The plan, notes, tags, playbook and screenshots below are yours to
-          edit.
+          The plan, notes, tags, trading rules and screenshots below are yours
+          to edit.
         </p>
       )}
 
@@ -327,15 +328,13 @@ function Detail({
         </div>
         {showTp2 ? (
           <div className="row split-row">
-            <label>
-              Sold at take profit 1 (%)
-              <input
-                inputMode="decimal"
-                value={form.tp1Percent}
-                placeholder="50"
-                onChange={(e) => set("tp1Percent", e.target.value)}
-              />
-            </label>
+            <SplitSlider
+              label="Sold at take profit 1"
+              first="TP1"
+              second="TP2"
+              value={form.tp1Percent}
+              onChange={(v) => set("tp1Percent", v)}
+            />
             <label>
               Take profit 2 (the rest)
               <input
@@ -368,22 +367,13 @@ function Detail({
       </section>
 
       <section className="card">
-        <h2>Playbook</h2>
-        <PlaybookChecklist
+        <h2>Trading rules</h2>
+        <RulesPicker
           playbooks={playbooks}
           playbookId={pbId}
-          checked={checked}
           onPick={(id) => {
             setPbId(id);
-            // Ticks belong to one playbook's rules; going back to the saved
-            // playbook restores its saved ticks.
             setChecked(id === savedPb.playbookId ? savedPb.checked : []);
-            setMessage(null);
-          }}
-          onToggle={(ruleId, on) => {
-            setChecked((c) =>
-              on ? [...c, ruleId] : c.filter((x) => x !== ruleId),
-            );
             setMessage(null);
           }}
         />
@@ -415,7 +405,7 @@ function Detail({
 
       <section className="card">
         <h2>Screenshots</h2>
-        <Screenshots tradeId={t.id} />
+        <Screenshots ownerId={t.id} />
       </section>
 
       <section className="card">
@@ -557,71 +547,39 @@ function Stat({
   );
 }
 
-function PlaybookChecklist({
+function RulesPicker({
   playbooks,
   playbookId,
-  checked,
   onPick,
-  onToggle,
 }: {
   playbooks: Playbook[];
   playbookId: number | null;
-  checked: number[];
   onPick: (id: number | null) => void;
-  onToggle: (ruleId: number, on: boolean) => void;
 }) {
-  const pb = playbooks.find((p) => p.id === playbookId);
   if (playbooks.length === 0) {
     return (
-      <p className="hint">No playbooks yet. Create one on the Playbooks tab.</p>
+      <p className="hint">
+        No trading rules yet. Write them on the Trading rules tab.
+      </p>
     );
   }
   return (
-    <div className="playbook-check">
-      <label className="inline">
-        Setup
-        <select
-          aria-label="Playbook"
-          value={playbookId ?? ""}
-          onChange={(e) =>
-            onPick(e.target.value === "" ? null : Number(e.target.value))
-          }
-        >
-          <option value="">None</option>
-          {playbooks.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {pb && pb.rules.length > 0 && (
-        <>
-          <ul className="checklist">
-            {pb.rules.map((r) => (
-              <li key={r.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={checked.includes(r.id)}
-                    onChange={(e) => onToggle(r.id, e.target.checked)}
-                  />
-                  {r.text}
-                </label>
-              </li>
-            ))}
-          </ul>
-          <p className="hint">
-            {followedText(
-              pb.rules.filter((r) => checked.includes(r.id)).length,
-              pb.rules.length,
-            )}
-          </p>
-        </>
-      )}
-      {pb && pb.rules.length === 0 && (
-        <p className="hint">This playbook has no rules yet.</p>
-      )}
-    </div>
+    <label className="inline">
+      Followed
+      <select
+        aria-label="Trading rules"
+        value={playbookId ?? ""}
+        onChange={(e) =>
+          onPick(e.target.value === "" ? null : Number(e.target.value))
+        }
+      >
+        <option value="">None</option>
+        {playbooks.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

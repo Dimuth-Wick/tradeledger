@@ -6,16 +6,30 @@ import {
   screenshotImage,
   setScreenshotCaption,
   type Screenshot,
+  type ShotKind,
 } from "../../connection/backend";
 import { formatDateTime } from "../../logic/format";
 import { imageFiles, mimeFromFileName, rejectReason } from "../../logic/images";
 import { useUnsavedChanges } from "../../logic/unsaved";
 
 /**
- * Screenshots of one trade: paste (Ctrl+V, e.g. after Win+Shift+S),
- * drag & drop, or choose files. Click a thumbnail for the full view.
+ * Images of one trade (or one trading-rules card): paste (Ctrl+V, e.g.
+ * after Win+Shift+S), drag & drop, or choose files. Click a thumbnail for
+ * the full view. `paste` = listen for Ctrl+V anywhere on the page (only one
+ * image list on a page should do that).
  */
-export default function Screenshots({ tradeId }: { tradeId: number }) {
+export default function Screenshots({
+  ownerId,
+  kind = "trade",
+  paste = true,
+  canAdd = true,
+}: {
+  ownerId: number;
+  kind?: ShotKind;
+  paste?: boolean;
+  /** false = only show the images (no add bar, no drop target). */
+  canAdd?: boolean;
+}) {
   const [shots, setShots] = useState<Screenshot[]>([]);
   const [urls, setUrls] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -26,18 +40,21 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
   // Blob URLs hold memory until revoked; remember them to clean up.
   const created = useRef<string[]>([]);
 
-  const loadImage = useCallback(async (shot: Screenshot) => {
-    const bytes = await screenshotImage(shot.id);
-    const url = URL.createObjectURL(
-      new Blob([bytes], { type: mimeFromFileName(shot.fileName) }),
-    );
-    created.current.push(url);
-    setUrls((u) => ({ ...u, [shot.id]: url }));
-  }, []);
+  const loadImage = useCallback(
+    async (shot: Screenshot) => {
+      const bytes = await screenshotImage(shot.id, kind);
+      const url = URL.createObjectURL(
+        new Blob([bytes], { type: mimeFromFileName(shot.fileName) }),
+      );
+      created.current.push(url);
+      setUrls((u) => ({ ...u, [shot.id]: url }));
+    },
+    [kind],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    listScreenshots(tradeId).then(
+    listScreenshots(ownerId, kind).then(
       (list) => {
         if (cancelled) return;
         setShots(list);
@@ -48,7 +65,7 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
     return () => {
       cancelled = true;
     };
-  }, [tradeId, loadImage]);
+  }, [ownerId, kind, loadImage]);
 
   useEffect(
     () => () => created.current.forEach((u) => URL.revokeObjectURL(u)),
@@ -68,7 +85,7 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
             continue;
           }
           const bytes = new Uint8Array(await file.arrayBuffer());
-          const shot = await addScreenshot(tradeId, bytes);
+          const shot = await addScreenshot(ownerId, bytes, "", kind);
           setShots((s) => [...s, shot]);
           await loadImage(shot);
         }
@@ -78,11 +95,12 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
         setBusy(false);
       }
     },
-    [tradeId, loadImage],
+    [ownerId, kind, loadImage],
   );
 
   // Paste anywhere on the page. Text pastes (e.g. into notes) pass through.
   useEffect(() => {
+    if (!paste || !canAdd) return;
     function onPaste(e: ClipboardEvent) {
       const files = imageFiles(e.clipboardData?.files ?? []);
       if (files.length === 0) return;
@@ -91,11 +109,11 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
     }
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [upload]);
+  }, [upload, paste, canAdd]);
 
   async function remove(id: number) {
     try {
-      await deleteScreenshot(id);
+      await deleteScreenshot(id, kind);
       setShots((s) => s.filter((x) => x.id !== id));
       setViewing(null);
     } catch (err) {
@@ -104,7 +122,7 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
   }
 
   async function saveCaption(id: number, caption: string) {
-    await setScreenshotCaption(id, caption);
+    await setScreenshotCaption(id, caption, kind);
     setShots((s) =>
       s.map((x) => (x.id === id ? { ...x, caption: caption.trim() } : x)),
     );
@@ -112,15 +130,20 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
 
   const index = shots.findIndex((s) => s.id === viewing);
 
+  // Show-only list with nothing to show: take no space.
+  if (!canAdd && shots.length === 0 && !error) return null;
+
   return (
     <div
       className={`shots ${dragging ? "dragging" : ""}`}
       onDragOver={(e) => {
+        if (!canAdd) return;
         e.preventDefault();
         setDragging(true);
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => {
+        if (!canAdd) return;
         e.preventDefault();
         setDragging(false);
         void upload([...e.dataTransfer.files]);
@@ -146,31 +169,35 @@ export default function Screenshots({ tradeId }: { tradeId: number }) {
         ))}
       </div>
 
-      <div className="shots-add">
-        <span className="hint">
-          {busy
-            ? "Saving image…"
-            : "Paste a screenshot (Ctrl+V), drop images here, or"}
-        </span>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => picker.current?.click()}
-        >
-          Choose images
-        </button>
-        <input
-          ref={picker}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          multiple
-          hidden
-          onChange={(e) => {
-            void upload([...(e.target.files ?? [])]);
-            e.target.value = "";
-          }}
-        />
-      </div>
+      {canAdd && (
+        <div className="shots-add">
+          <span className="hint">
+            {busy
+              ? "Saving image…"
+              : paste
+                ? "Paste a screenshot (Ctrl+V), drop images here, or"
+                : "Drop images here, or"}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => picker.current?.click()}
+          >
+            Choose images
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            multiple
+            hidden
+            onChange={(e) => {
+              void upload([...(e.target.files ?? [])]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      )}
       {error && <p className="status error">{error}</p>}
 
       {index >= 0 && (
