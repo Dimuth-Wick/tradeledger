@@ -12,6 +12,7 @@ import {
   getCalendarMonth,
   getDayTrades,
   getReport,
+  getTagShares,
   createPlaybook,
   setTheme,
   backupNow,
@@ -262,6 +263,7 @@ describe("trade commands", () => {
       () => getReport({ from: 1 }, "tag", 2),
       { query: { from: 1 }, groupBy: "tag", tagGroup: 2 },
     ],
+    ["get_tag_shares", () => getTagShares({ from: 1 }), { query: { from: 1 } }],
     [
       "get_calendar_month",
       () => getCalendarMonth(2026, 3),

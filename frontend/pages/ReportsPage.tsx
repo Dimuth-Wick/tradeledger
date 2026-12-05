@@ -1,43 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
-import Segmented from "../components/shared/Segmented";
 import StatsFilters from "../components/shared/StatsFilters";
 import {
-  getReport,
-  listTagGroups,
-  type GroupBy,
-  type Report,
-  type ReportRow,
-  type TagGroup,
+  getTagShares,
+  type ShareRow,
+  type TagShares,
 } from "../connection/backend";
 import { EMPTY_DASH, dashQuery, type DashFilters } from "../logic/dashboard";
-import { formatR, isNegative, pnlClass, usd } from "../logic/format";
-import {
-  GROUPS,
-  barPercent,
-  maxAbsNet,
-  profitFactorText,
-} from "../logic/reports";
+import { pnlClass, usd } from "../logic/format";
+import { barWidth, percentText, tradesText } from "../logic/reports";
 
-const money = (d: string | null) =>
-  d === null ? "—" : usd(d, { round: true });
-
-/** Stats split by tag, symbol, weekday, hour, market or side. */
+/** Mistakes as a share of losing trades; setups as a share of all trades. */
 export default function ReportsPage() {
   const [filters, setFilters] = useState<DashFilters>(EMPTY_DASH);
-  const [groupBy, setGroupBy] = useState<GroupBy>("tag");
-  const [tagGroup, setTagGroup] = useState<number | null>(null);
-  const [tagGroups, setTagGroups] = useState<TagGroup[]>([]);
-  const [report, setReport] = useState<Report | null>(null);
+  const [shares, setShares] = useState<TagShares | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const query = useMemo(() => dashQuery(filters), [filters]);
 
   useEffect(() => {
     let cancelled = false;
-    getReport(query, groupBy, groupBy === "tag" ? tagGroup : null).then(
-      (r) => {
+    getTagShares(query).then(
+      (s) => {
         if (cancelled) return;
-        setReport(r);
+        setShares(s);
         setError(null);
       },
       (err) => !cancelled && setError(String(err)),
@@ -45,102 +30,41 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [query, groupBy, tagGroup]);
-
-  useEffect(() => {
-    listTagGroups().then(setTagGroups, () => setTagGroups([]));
-  }, []);
-
-  const maxAbs = report ? maxAbsNet(report.rows) : 0;
+  }, [query]);
 
   return (
     <main className="page reports">
       <StatsFilters filters={filters} onChange={setFilters} />
 
-      <div className="report-bar">
-        <Segmented
-          label="Group by"
-          options={GROUPS}
-          value={groupBy}
-          onChange={setGroupBy}
-        />
-        {groupBy === "tag" && (
-          <label className="inline">
-            Tag group
-            <select
-              value={tagGroup ?? ""}
-              onChange={(e) =>
-                setTagGroup(
-                  e.target.value === "" ? null : Number(e.target.value),
-                )
-              }
-            >
-              <option value="">All groups</option>
-              {tagGroups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-
       {error && <p className="status error">{error}</p>}
 
-      {report && (
+      {shares && (
         <>
-          {report.rows.length === 0 ? (
-            <p className="chart-empty">No closed trades match these filters.</p>
-          ) : (
-            <table className="trade-list report-table">
-              <thead>
-                <tr>
-                  <th scope="col">
-                    {GROUPS.find(([id]) => id === groupBy)?.[1]}
-                  </th>
-                  <th scope="col" className="num">
-                    Trades
-                  </th>
-                  <th scope="col" className="num">
-                    Win rate
-                  </th>
-                  <th scope="col" className="num">
-                    Net PnL
-                  </th>
-                  <th scope="col" className="bar-col">
-                    <span className="sr-only">Net PnL bar</span>
-                  </th>
-                  <th scope="col" className="num">
-                    Avg / trade
-                  </th>
-                  <th scope="col" className="num">
-                    Profit factor
-                  </th>
-                  <th scope="col" className="num">
-                    Avg R
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.rows.map((r) => (
-                  <Row key={r.key} r={r} maxAbs={maxAbs} />
-                ))}
-              </tbody>
-              <tfoot>
-                <Row r={report.total} maxAbs={0} />
-              </tfoot>
-            </table>
-          )}
+          <div className="share-grid">
+            <ShareCard
+              title="Mistakes in losing trades"
+              base={`Out of ${tradesText(shares.losingTrades)} that lost money`}
+              rows={shares.mistakes}
+              missing='Add a tag group called "Mistake" in Settings to see this.'
+              empty="No losing trades match these filters."
+              tone="neg"
+            />
+            <ShareCard
+              title="Setups"
+              base={`Out of ${tradesText(shares.closedTrades)} closed`}
+              rows={shares.setups}
+              missing='Add a tag group called "Setup" (Bullish, Bearish, Ranging…) in Settings to see this.'
+              empty="No closed trades match these filters."
+              tone="accent"
+              showResult
+            />
+          </div>
           <p className="chart-note">
             Closed trades only
-            {report.openTrades > 0 &&
-              ` (${report.openTrades} open trade${report.openTrades === 1 ? "" : "s"} left out)`}
-            .
-            {groupBy === "tag" &&
-              " A trade with several tags counts under each of them, so rows can add up to more than the total."}
-            {(groupBy === "weekday" || groupBy === "hour") &&
-              " Weekday and hour use the time the trade was opened, in the calendar's time zone."}
+            {shares.openTrades > 0 &&
+              ` (${tradesText(shares.openTrades)} still open, left out)`}
+            . A trade with two mistakes counts under both, so mistakes can add
+            up to more than 100%.
           </p>
         </>
       )}
@@ -148,30 +72,61 @@ export default function ReportsPage() {
   );
 }
 
-function Row({ r, maxAbs }: { r: ReportRow; maxAbs: number }) {
-  const empty = r.trades === 0;
-  const pct = barPercent(r.netPnl, maxAbs);
+function ShareCard({
+  title,
+  base,
+  rows,
+  missing,
+  empty,
+  tone,
+  showResult = false,
+}: {
+  title: string;
+  base: string;
+  rows: ShareRow[] | null;
+  missing: string;
+  empty: string;
+  tone: "neg" | "accent";
+  showResult?: boolean;
+}) {
+  const nothing = rows !== null && rows.every((r) => r.percent === null);
   return (
-    <tr className={empty ? "empty" : ""}>
-      <th scope="row">{r.label}</th>
-      <td className="num">{r.trades}</td>
-      <td className="num">{r.winRate === null ? "—" : `${r.winRate}%`}</td>
-      <td className={`num ${pnlClass(r.netPnl)}`} title={usd(r.netPnl)}>
-        {empty ? "—" : money(r.netPnl)}
-      </td>
-      <td className="bar-col" aria-hidden="true">
-        {maxAbs > 0 && !empty && (
-          <div className="pnl-bar">
-            <span
-              className={isNegative(r.netPnl) ? "neg-bar" : "pos-bar"}
-              style={{ width: `${pct / 2}%` }}
-            />
-          </div>
-        )}
-      </td>
-      <td className={`num ${pnlClass(r.avgPnl)}`}>{money(r.avgPnl)}</td>
-      <td className="num">{profitFactorText(r)}</td>
-      <td className={`num ${pnlClass(r.avgR)}`}>{formatR(r.avgR)}</td>
-    </tr>
+    <section className="card share-card">
+      <h2>{title}</h2>
+      <p className="hint">{base}</p>
+      {rows === null ? (
+        <p className="chart-empty">{missing}</p>
+      ) : nothing || rows.length === 0 ? (
+        <p className="chart-empty">{empty}</p>
+      ) : (
+        <ul className="share-list">
+          {rows.map((r) => (
+            <li key={r.key} className={r.key === "none" ? "untagged" : ""}>
+              <div className="share-head">
+                <span className="share-label">{r.label}</span>
+                <span className="share-pct">{percentText(r.percent)}</span>
+              </div>
+              <div className="share-track" aria-hidden="true">
+                <span
+                  className={`share-fill ${tone}`}
+                  style={{ width: `${barWidth(r.percent)}%` }}
+                />
+              </div>
+              <div className="share-meta">
+                <span>{tradesText(r.trades)}</span>
+                {showResult && r.trades > 0 && (
+                  <span>win rate {percentText(r.winRate)}</span>
+                )}
+                {r.trades > 0 && (
+                  <span className={pnlClass(r.netPnl)}>
+                    {usd(r.netPnl, { round: true })}
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

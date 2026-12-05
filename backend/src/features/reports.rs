@@ -285,6 +285,129 @@ pub fn build(
     }
 }
 
+/// One tag's share of a set of trades.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShareRow {
+    /// "tag:3", or "none" for trades without a tag from the group.
+    pub key: String,
+    pub label: String,
+    /// Trades in the base set that carry this tag.
+    pub trades: u32,
+    /// `trades` as a percent of the base set (None when the set is empty).
+    pub percent: Option<Decimal>,
+    pub win_rate: Option<Decimal>,
+    pub net_pnl: Decimal,
+}
+
+/// Mistakes as a share of the losing trades, setups as a share of all
+/// closed trades. Tags come from the groups named "Mistake…" / "Setup…".
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagShares {
+    pub losing_trades: u32,
+    /// None when there is no "Mistake" tag group.
+    pub mistakes: Option<Vec<ShareRow>>,
+    pub closed_trades: u32,
+    /// None when there is no "Setup" tag group.
+    pub setups: Option<Vec<ShareRow>>,
+    pub open_trades: u32,
+}
+
+/// `part` as a percent of `whole`, one decimal place.
+fn percent(part: usize, whole: usize) -> Option<Decimal> {
+    (whole > 0).then(|| {
+        (Decimal::from(part as u64) * Decimal::ONE_HUNDRED / Decimal::from(whole as u64))
+            .round_dp_with_strategy(1, rust_decimal::RoundingStrategy::MidpointAwayFromZero)
+            .normalize()
+    })
+}
+
+/// The first tag group whose name starts with `prefix` (any case).
+fn group_named<'a>(groups: &'a [TagGroup], prefix: &str) -> Option<&'a TagGroup> {
+    groups
+        .iter()
+        .find(|g| g.name.trim().to_lowercase().starts_with(prefix))
+}
+
+/// One row per tag of `group` (most trades first), then "none" for the
+/// trades with no tag from it. Percents are of `base`.
+fn shares(
+    base: &[&WithId<Trade>],
+    group: &TagGroup,
+    lookup: &Lookup,
+    none_label: &str,
+) -> Vec<ShareRow> {
+    let share = |key: String, label: String, ts: &[&WithId<Trade>]| {
+        let r = row(key, label, ts);
+        ShareRow {
+            percent: percent(ts.len(), base.len()),
+            key: r.key,
+            label: r.label,
+            trades: r.trades,
+            win_rate: r.win_rate,
+            net_pnl: r.net_pnl,
+        }
+    };
+    let has = |t: &WithId<Trade>, id: i64| {
+        lookup
+            .trade_tags
+            .get(&t.id)
+            .is_some_and(|ids| ids.contains(&id))
+    };
+    let mut rows: Vec<ShareRow> = group
+        .tags
+        .iter()
+        .map(|tag| {
+            let ts: Vec<&WithId<Trade>> = base.iter().copied().filter(|t| has(t, tag.id)).collect();
+            share(format!("tag:{}", tag.id), tag.name.clone(), &ts)
+        })
+        .collect();
+    rows.sort_by(|a, b| b.trades.cmp(&a.trades).then_with(|| a.label.cmp(&b.label)));
+    let none: Vec<&WithId<Trade>> = base
+        .iter()
+        .copied()
+        .filter(|t| !group.tags.iter().any(|tag| has(t, tag.id)))
+        .collect();
+    if !none.is_empty() {
+        rows.push(share("none".into(), none_label.into(), &none));
+    }
+    rows
+}
+
+/// Mistake and setup shares from already-filtered trades (pure, for tests).
+pub fn build_shares(trades: &[WithId<Trade>], lookup: &Lookup) -> TagShares {
+    let closed: Vec<&WithId<Trade>> = trades
+        .iter()
+        .filter(|t| t.item.status == TradeStatus::Closed)
+        .collect();
+    let losing: Vec<&WithId<Trade>> = closed
+        .iter()
+        .copied()
+        .filter(|t| t.item.net_pnl < Decimal::ZERO)
+        .collect();
+    TagShares {
+        losing_trades: losing.len() as u32,
+        mistakes: group_named(&lookup.tag_groups, "mistake")
+            .map(|g| shares(&losing, g, lookup, "No mistake tagged")),
+        closed_trades: closed.len() as u32,
+        setups: group_named(&lookup.tag_groups, "setup")
+            .map(|g| shares(&closed, g, lookup, "No setup tagged")),
+        open_trades: (trades.len() - closed.len()) as u32,
+    }
+}
+
+/// Mistake and setup shares for the trades matching the filters.
+pub fn query_shares(conn: &Connection, q: &TradeQuery) -> Result<TagShares, DbError> {
+    let trades = trade_query::filtered(conn, q)?;
+    let lookup = Lookup {
+        tag_groups: db::tags::list(conn)?,
+        trade_tags: db::tags::all_trade_tags(conn)?,
+        ..Lookup::default()
+    };
+    Ok(build_shares(&trades, &lookup))
+}
+
 /// Report for the trades matching the dashboard/log filters.
 pub fn query(
     conn: &Connection,

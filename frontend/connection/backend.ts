@@ -816,6 +816,30 @@ export function getReport(
   return invoke<Report>("get_report", { query, groupBy, tagGroup });
 }
 
+/** Mirrors Rust `reports::ShareRow`. */
+export interface ShareRow {
+  key: string;
+  label: string;
+  trades: number;
+  percent: Decimal | null;
+  winRate: Decimal | null;
+  netPnl: Decimal;
+}
+
+/** Mirrors Rust `reports::TagShares`. */
+export interface TagShares {
+  losingTrades: number;
+  mistakes: ShareRow[] | null;
+  closedTrades: number;
+  setups: ShareRow[] | null;
+  openTrades: number;
+}
+
+/** Mistakes as a share of losing trades, setups as a share of all trades. */
+export function getTagShares(query: TradeQuery): Promise<TagShares> {
+  return invoke<TagShares>("get_tag_shares", { query });
+}
+
 /** Mirrors Rust `db::playbooks::Rule`. */
 export interface PlaybookRule {
   id: number;

@@ -127,6 +127,7 @@ pub fn run() {
             connection::calendar::set_time_zone,
             connection::calendar::list_time_zones,
             connection::reports::get_report,
+            connection::reports::get_tag_shares,
             connection::playbooks::list_playbooks,
             connection::playbooks::create_playbook,
             connection::playbooks::update_playbook,

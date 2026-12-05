@@ -1,17 +1,7 @@
-import type { Decimal, GroupBy, ReportRow } from "../connection/backend";
+import type { Decimal, ReportRow } from "../connection/backend";
 
 // Reports display helpers. Rust computes every figure; this file only
 // labels them and sizes the bars.
-
-export const GROUPS: [GroupBy, string][] = [
-  ["tag", "Tag"],
-  ["symbol", "Symbol"],
-  ["weekday", "Weekday"],
-  ["hour", "Hour"],
-  ["market", "Market"],
-  ["direction", "Side"],
-  ["playbook", "Playbook"],
-];
 
 /** "2.5", "∞" (wins, no losses) or "—" (nothing to compare). */
 export function profitFactorText(r: ReportRow): string {
@@ -19,13 +9,18 @@ export function profitFactorText(r: ReportRow): string {
   return r.wins > 0 && r.losses === 0 ? "∞" : "—";
 }
 
-/** Largest |net PnL| of the rows, for scaling the bars (display only). */
-export function maxAbsNet(rows: ReportRow[]): number {
-  return rows.reduce((m, r) => Math.max(m, Math.abs(Number(r.netPnl))), 0);
+/** "45.5%", or "—" when there were no trades to compare with. */
+export function percentText(p: Decimal | null): string {
+  return p === null ? "—" : `${p}%`;
 }
 
-/** Bar length as a percent of half the bar track (0–100). */
-export function barPercent(net: Decimal, maxAbs: number): number {
-  if (maxAbs === 0) return 0;
-  return Math.round((Math.abs(Number(net)) / maxAbs) * 100);
+/** Bar width in percent, clamped to 0–100 (display only). */
+export function barWidth(p: Decimal | null): number {
+  if (p === null) return 0;
+  return Math.min(100, Math.max(0, Number(p)));
+}
+
+/** "1 trade" / "3 trades". */
+export function tradesText(n: number): string {
+  return `${n} trade${n === 1 ? "" : "s"}`;
 }

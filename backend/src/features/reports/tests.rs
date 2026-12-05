@@ -248,3 +248,65 @@ fn by_playbook_with_none_last() {
     );
     assert_eq!(r.rows[0].key, "playbook:7");
 }
+
+#[test]
+fn mistakes_are_a_share_of_the_losing_trades() {
+    let mut lookup = tag_setup();
+    lookup.tag_groups[1].tags.push(Tag {
+        id: 21,
+        group_id: 2,
+        name: "Moved stop".into(),
+        color: String::new(),
+    });
+    // Losing trades: 2 (FOMO) and 4 (no tag). Trade 1 is a win with FOMO.
+    lookup.trade_tags.insert(1, vec![10, 20]);
+    let s = build_shares(&sample(), &lookup);
+    assert_eq!((s.losing_trades, s.closed_trades, s.open_trades), (2, 4, 1));
+    let m = s.mistakes.unwrap();
+    let got: Vec<_> = m
+        .iter()
+        .map(|r| (r.label.as_str(), r.trades, r.percent))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("FOMO", 1, Some(dec!(50))),
+            ("Moved stop", 0, Some(dec!(0))),
+            ("No mistake tagged", 1, Some(dec!(50))),
+        ]
+    );
+    assert_eq!(m[0].net_pnl, dec!(-4));
+}
+
+#[test]
+fn setups_are_a_share_of_all_closed_trades() {
+    let s = build_shares(&sample(), &tag_setup());
+    let got: Vec<_> = s
+        .setups
+        .unwrap()
+        .iter()
+        .map(|r| (r.label.clone(), r.trades, r.percent, r.win_rate))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("Breakout".to_string(), 2, Some(dec!(50)), Some(dec!(50))),
+            ("Pullback".to_string(), 1, Some(dec!(25)), Some(dec!(100))),
+            (
+                "No setup tagged".to_string(),
+                1,
+                Some(dec!(25)),
+                Some(dec!(0))
+            ),
+        ]
+    );
+}
+
+#[test]
+fn shares_without_the_groups_or_trades() {
+    let s = build_shares(&sample(), &Lookup::default());
+    assert_eq!((s.mistakes, s.setups), (None, None));
+    let empty = build_shares(&[], &tag_setup());
+    assert_eq!(empty.mistakes.unwrap()[0].percent, None);
+    assert_eq!(percent(1, 3), Some(dec!(33.3)));
+}

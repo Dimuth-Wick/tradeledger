@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReportRow } from "../connection/backend";
-import { barPercent, maxAbsNet, profitFactorText } from "./reports";
+import { barWidth, percentText, profitFactorText, tradesText } from "./reports";
 
 const row = (over: Partial<ReportRow>): ReportRow => ({
   key: "k",
@@ -26,12 +26,16 @@ describe("reports helpers", () => {
     ).toBe("—");
   });
 
-  it("bars scale to the biggest row, either sign", () => {
-    const rows = [row({ netPnl: "6" }), row({ netPnl: "-12" })];
-    const max = maxAbsNet(rows);
-    expect(max).toBe(12);
-    expect(barPercent("6", max)).toBe(50);
-    expect(barPercent("-12", max)).toBe(100);
-    expect(barPercent("0", 0)).toBe(0);
+  it("percent text and bar width", () => {
+    expect(percentText("45.5")).toBe("45.5%");
+    expect(percentText(null)).toBe("—");
+    expect(barWidth("45.5")).toBe(45.5);
+    expect(barWidth(null)).toBe(0);
+    expect(barWidth("120")).toBe(100);
+  });
+
+  it("trade count text", () => {
+    expect(tradesText(1)).toBe("1 trade");
+    expect(tradesText(0)).toBe("0 trades");
   });
 });
