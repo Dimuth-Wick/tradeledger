@@ -16,6 +16,8 @@ import {
   getReport,
   getTagShares,
   createPlaybook,
+  deletePlan,
+  savePlan,
   setTheme,
   backupNow,
   closeTrade,
@@ -124,6 +126,20 @@ describe("trade commands", () => {
     stopLoss: "95",
     takeProfit: null,
     positionSize: "500",
+  };
+
+  const fakePlan = {
+    market: "usdm" as const,
+    symbol: "BTCUSDT",
+    direction: "long" as const,
+    entry: "100",
+    stopLoss: "95",
+    takeProfit: "110",
+    targetSplit: null,
+    positionSize: null,
+    maxLoss: "1.5",
+    leverage: 10,
+    notes: "",
   };
 
   beforeEach(() => {
@@ -265,6 +281,8 @@ describe("trade commands", () => {
       () => getReport({ from: 1 }, "tag", 2),
       { query: { from: 1 }, groupBy: "tag", tagGroup: 2 },
     ],
+    ["save_plan", () => savePlan(fakePlan), { plan: fakePlan }],
+    ["delete_plan", () => deletePlan(4), { id: 4 }],
     ["get_tag_shares", () => getTagShares({ from: 1 }), { query: { from: 1 } }],
     [
       "get_calendar_month",

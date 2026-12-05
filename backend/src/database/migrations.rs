@@ -19,7 +19,7 @@ use rusqlite_migration::{M, Migrations};
 /// Bump together with adding a migration below; tests check they agree.
 /// Test-only: the app itself just runs `to_latest()` and needn't know the number.
 #[cfg(test)]
-pub const LATEST_VERSION: u32 = 6;
+pub const LATEST_VERSION: u32 = 7;
 
 pub fn migrations() -> Migrations<'static> {
     Migrations::new(vec![
@@ -58,8 +58,29 @@ pub fn migrations() -> Migrations<'static> {
         // v6: playbooks become "trading rules": one formatted note plus
         // images. Old checklist rules are folded into the note as a list.
         M::up(V6_RULE_NOTES),
+        // v7: trade plans made before entering (saved, then taken or deleted).
+        M::up(V7_TRADE_PLANS),
     ])
 }
+
+const V7_TRADE_PLANS: &str = "
+CREATE TABLE trade_plans (
+    id            INTEGER PRIMARY KEY,
+    created_at    INTEGER NOT NULL,
+    market        TEXT    NOT NULL CHECK (market IN ('spot', 'usdm')),
+    symbol        TEXT    NOT NULL,
+    direction     TEXT    NOT NULL CHECK (direction IN ('long', 'short')),
+    entry         TEXT    NOT NULL,
+    stop_loss     TEXT,
+    take_profit   TEXT,
+    -- JSON like {\"firstPercent\":\"50\",\"second\":\"115\"}; NULL = one target
+    target_split  TEXT,
+    position_size TEXT,
+    max_loss      TEXT,
+    leverage      INTEGER,
+    notes         TEXT    NOT NULL DEFAULT ''
+) STRICT;
+";
 
 const V6_RULE_NOTES: &str = "
 CREATE TABLE playbook_images (
@@ -321,6 +342,7 @@ mod tests {
             "settings",
             "tag_groups",
             "tags",
+            "trade_plans",
             "trade_tags",
             "trades",
         ] {

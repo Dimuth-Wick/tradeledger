@@ -2,7 +2,9 @@ import type {
   Direction,
   ExitSplit,
   Market,
+  PlanFields,
   PlanInput,
+  SavedPlan,
   SizeInput,
   TargetSplit,
   TradeInput,
@@ -303,5 +305,81 @@ export function toPlanInput(form: TradeFormState): PlanInput | null {
     takeProfit,
     positionSize,
     targetSplit,
+  };
+}
+
+export type PlanResult =
+  | { ok: true; plan: PlanFields }
+  | { ok: false; incomplete: boolean; error: string };
+
+/** Plan mode: the form → a plan to save. Needs a pair, the entry price and
+ *  a stop loss or take profit. The size may stay empty: Rust works it out
+ *  from max loss. */
+export function toPlanFields(form: TradeFormState): PlanResult {
+  const missing = [
+    form.symbol.trim() === "" && "symbol",
+    form.avgEntry.trim() === "" && "entry price",
+    form.stopLoss.trim() === "" &&
+      form.takeProfit.trim() === "" &&
+      "stop loss or take profit",
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      incomplete: true,
+      error: `Fill in ${missing.join(", ")} to save the plan`,
+    };
+  }
+  try {
+    const leverage = form.leverage.trim();
+    if (leverage !== "" && !INTEGER.test(leverage)) {
+      throw new FormatError("Leverage: enter a whole number like 10");
+    }
+    const futures = form.market === "usdm";
+    return {
+      ok: true,
+      plan: {
+        market: form.market,
+        symbol: form.symbol.trim(),
+        direction: form.direction,
+        entry: decimal("Entry price", form.avgEntry)!,
+        stopLoss: decimal("Stop loss", form.stopLoss),
+        takeProfit: decimal("Take profit", form.takeProfit),
+        targetSplit: toTargetSplit(form.tp1Percent, form.takeProfit2),
+        positionSize: decimal("Position size", form.positionSize),
+        maxLoss: decimal("Max loss", form.maxLoss),
+        leverage: futures && leverage !== "" ? Number(leverage) : null,
+        notes: form.notes,
+      },
+    };
+  } catch (err) {
+    if (err instanceof FormatError) {
+      return { ok: false, incomplete: false, error: err.message };
+    }
+    throw err;
+  }
+}
+
+/** A saved plan → the trade form, ready to enter now: the plan's entry is
+ *  the entry price and the planned entry, the date is now. */
+export function formFromPlan(
+  plan: SavedPlan,
+  now: Date = new Date(),
+): TradeFormState {
+  return {
+    ...emptyForm(now),
+    market: plan.market,
+    symbol: plan.symbol,
+    direction: plan.direction,
+    positionSize: plan.positionSize ?? "",
+    avgEntry: plan.entry,
+    plannedEntry: plan.entry,
+    leverage: plan.leverage === null ? "" : String(plan.leverage),
+    maxLoss: plan.maxLoss ?? "",
+    stopLoss: plan.stopLoss ?? "",
+    takeProfit: plan.takeProfit ?? "",
+    takeProfit2: plan.targetSplit?.second ?? "",
+    tp1Percent: plan.targetSplit?.firstPercent ?? "50",
+    notes: plan.notes,
   };
 }

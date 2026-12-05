@@ -284,6 +284,44 @@ export function previewPlan(input: PlanInput): Promise<PlanPreview> {
   return invoke<PlanPreview>("preview_plan", { input });
 }
 
+/** Mirrors Rust `PlanFields`: a trade planned before entering. */
+export interface PlanFields {
+  market: Market;
+  symbol: string;
+  direction: Direction;
+  entry: Decimal;
+  stopLoss: Decimal | null;
+  takeProfit: Decimal | null;
+  targetSplit: TargetSplit | null;
+  positionSize: Decimal | null;
+  maxLoss: Decimal | null;
+  leverage: number | null;
+  notes: string;
+}
+
+/** Mirrors Rust `SavedPlan`: the plan plus its numbers. */
+export interface SavedPlan extends PlanFields {
+  id: number;
+  createdAt: number;
+  /** The typed size, or the one worked out from max loss. */
+  size: Decimal | null;
+  numbers: PlanPreview;
+}
+
+/** Saves a plan; Rust fills in the size from max loss if none was typed. */
+export function savePlan(plan: PlanFields): Promise<SavedPlan> {
+  return invoke<SavedPlan>("save_plan", { plan });
+}
+
+/** Saved plans, newest first. */
+export function listPlans(): Promise<SavedPlan[]> {
+  return invoke<SavedPlan[]>("list_plans");
+}
+
+export function deletePlan(id: number): Promise<void> {
+  return invoke<void>("delete_plan", { id });
+}
+
 /** One entry of the symbol menu, e.g. BTCUSDT = BTC / USDT. */
 export interface SymbolChoice {
   symbol: string;

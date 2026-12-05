@@ -25,6 +25,8 @@ pub mod import_flow;
 pub mod journal;
 /// Badges at 50, 100, 300 … 5,000 trades logged.
 pub mod milestones;
+/// Trade plans saved before entering, with their numbers.
+pub mod plans;
 /// Setups with a rule checklist, and their stats.
 pub mod playbooks;
 /// Stats split by tag, coin, weekday, hour, market, side or playbook.

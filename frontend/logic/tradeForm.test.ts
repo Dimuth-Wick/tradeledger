@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   emptyForm,
+  formFromPlan,
   hasInput,
   toLocalInputValue,
+  toPlanFields,
   toPlanInput,
   toExitSplit,
   toSizeInput,
@@ -290,5 +292,92 @@ describe("toPlanInput", () => {
     expect(
       toPlanInput({ ...base, plannedEntry: "abc", stopLoss: "95" }),
     ).toBeNull();
+  });
+});
+
+describe("plans", () => {
+  const filled = {
+    ...emptyForm(new Date(2026, 0, 1)),
+    symbol: " BTCUSDT ",
+    avgEntry: "100",
+    stopLoss: "95",
+    takeProfit: "110",
+    maxLoss: "1.5",
+    leverage: "10",
+  };
+
+  it("needs a pair, an entry and a stop or target", () => {
+    const r = toPlanFields(emptyForm());
+    expect(r).toMatchObject({ ok: false, incomplete: true });
+    expect(toPlanFields({ ...filled, stopLoss: "", takeProfit: "" })).toEqual({
+      ok: false,
+      incomplete: true,
+      error: "Fill in stop loss or take profit to save the plan",
+    });
+  });
+
+  it("turns the form into a plan; size may stay empty", () => {
+    expect(toPlanFields(filled)).toEqual({
+      ok: true,
+      plan: {
+        market: "usdm",
+        symbol: "BTCUSDT",
+        direction: "long",
+        entry: "100",
+        stopLoss: "95",
+        takeProfit: "110",
+        targetSplit: null,
+        positionSize: null,
+        maxLoss: "1.5",
+        leverage: 10,
+        notes: "",
+      },
+    });
+    expect(toPlanFields({ ...filled, stopLoss: "abc" })).toMatchObject({
+      ok: false,
+      incomplete: false,
+    });
+  });
+
+  it("fills the trade form from a saved plan", () => {
+    const now = new Date(2026, 2, 4, 9, 5);
+    const form = formFromPlan(
+      {
+        id: 1,
+        createdAt: 0,
+        market: "usdm",
+        symbol: "ETHUSDT",
+        direction: "short",
+        entry: "200",
+        stopLoss: "210",
+        takeProfit: "180",
+        targetSplit: { firstPercent: "75", second: "170" },
+        positionSize: null,
+        maxLoss: "2",
+        leverage: 5,
+        notes: "fake",
+        size: "38.09",
+        numbers: {
+          plannedRr: "2.25",
+          lossAtStop: "-2",
+          profitAtTarget: "4.4",
+          fees: "0.04",
+        },
+      },
+      now,
+    );
+    expect(form).toMatchObject({
+      symbol: "ETHUSDT",
+      direction: "short",
+      avgEntry: "200",
+      plannedEntry: "200",
+      positionSize: "",
+      maxLoss: "2",
+      leverage: "5",
+      takeProfit2: "170",
+      tp1Percent: "75",
+      openTime: "2026-03-04T09:05",
+      notes: "fake",
+    });
   });
 });

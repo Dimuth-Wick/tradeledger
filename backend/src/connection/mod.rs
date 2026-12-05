@@ -12,6 +12,7 @@ pub mod data;
 pub mod grouping;
 pub mod import;
 pub mod milestones;
+pub mod plans;
 pub mod playbooks;
 pub mod reports;
 pub mod screenshots;

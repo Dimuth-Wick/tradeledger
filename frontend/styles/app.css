@@ -4012,3 +4012,118 @@ button.primary {
     transition: none;
   }
 }
+
+/* --- Plan mode and saved plans --- */
+
+.mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mode-switch button {
+  min-width: 120px;
+  font-weight: 600;
+}
+
+.mode-switch button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.mode-switch .hint {
+  margin: 0 4px;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 4px solid var(--pos);
+}
+
+.plan-card.plan-short {
+  border-left-color: var(--neg);
+}
+
+.plan-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.plan-card header .spacer {
+  flex: 1;
+}
+
+.plan-card h3 {
+  margin: 0;
+  font-size: 1.2em;
+}
+
+.side-badge {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: #fff;
+  background: var(--pos);
+}
+
+.side-badge.side-short {
+  background: var(--neg);
+}
+
+.plan-levels,
+.plan-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.plan-levels div,
+.plan-numbers div {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.plan-levels dt,
+.plan-numbers dt {
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+.plan-levels dd,
+.plan-numbers dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-notes {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+.plan-card .actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plan-card .actions button.primary {
+  width: auto;
+}

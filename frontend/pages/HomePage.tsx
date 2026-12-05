@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
+import PlanList from "../components/trades/PlanList";
 import TradeForm from "../components/trades/TradeForm";
 import TradeLog from "../components/trades/TradeLog";
 import TradeDetail from "./TradeDetail";
 import {
   dbInfo,
+  deletePlan,
   deleteTrade,
+  listPlans,
   mergeTradeWithPrevious,
   resetGrouping,
   splitTradeAtFill,
   type DbInfo,
   type RegroupSummary,
+  type SavedPlan,
 } from "../connection/backend";
 import { regroupSummary } from "../logic/importText";
 import { notifyTradesChanged } from "../logic/milestones";
@@ -35,6 +39,40 @@ export default function HomePage({
   // Opened with the row's Edit button: the edit box starts open.
   const [editFirst, setEditFirst] = useState(false);
   const guard = useGuard();
+  const [plans, setPlans] = useState<SavedPlan[]>([]);
+  // The plan being taken as a trade (fills the form).
+  const [fromPlan, setFromPlan] = useState<SavedPlan | null>(null);
+  // A new key empties the form (after taking or dropping a plan).
+  const [formKey, setFormKey] = useState(0);
+  const loadPlans = () =>
+    listPlans().then(setPlans, (err) => setError(String(err)));
+  useEffect(() => {
+    loadPlans();
+  }, []);
+
+  function takePlan(plan: SavedPlan) {
+    guard(() => {
+      setFromPlan(plan);
+      setFormKey((k) => k + 1);
+      document
+        .getElementById("new-trade")
+        ?.scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  async function removePlan(id: number) {
+    setError(null);
+    try {
+      await deletePlan(id);
+      if (fromPlan?.id === id) {
+        setFromPlan(null);
+        setFormKey((k) => k + 1);
+      }
+      loadPlans();
+    } catch (err) {
+      setError(String(err));
+    }
+  }
 
   useEffect(() => {
     dbInfo()
@@ -88,10 +126,31 @@ export default function HomePage({
         <h1>Trades</h1>
       </header>
 
-      <section>
+      <section id="new-trade">
         <h2>New trade</h2>
-        <TradeForm onSaved={refresh} />
+        <TradeForm
+          key={formKey}
+          fromPlan={fromPlan}
+          onSaved={() => {
+            if (fromPlan) setFromPlan(null);
+            refresh();
+          }}
+          onPlansChanged={loadPlans}
+          onDropPlan={() =>
+            guard(() => {
+              setFromPlan(null);
+              setFormKey((k) => k + 1);
+            })
+          }
+        />
       </section>
+
+      {plans.length > 0 && (
+        <section>
+          <h2>Saved plans</h2>
+          <PlanList plans={plans} onTake={takePlan} onDelete={removePlan} />
+        </section>
+      )}
 
       <section>
         <h2>Trade log</h2>
