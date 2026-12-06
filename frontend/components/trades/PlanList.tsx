@@ -75,10 +75,6 @@ function PlanCard({
           <dd>{p.size === null ? "—" : usd(p.size, { sign: false })}</dd>
         </div>
         <div>
-          <dt>Max loss</dt>
-          <dd>{p.maxLoss === null ? "—" : usd(p.maxLoss, { sign: false })}</dd>
-        </div>
-        <div>
           <dt>R:R</dt>
           <dd>{formatRr(n.plannedRr)}</dd>
         </div>

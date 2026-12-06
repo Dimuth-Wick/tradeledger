@@ -5,7 +5,6 @@ import type {
   PlanFields,
   PlanInput,
   SavedPlan,
-  SizeInput,
   TargetSplit,
   TradeInput,
 } from "../connection/backend";
@@ -33,9 +32,6 @@ export interface TradeFormState {
   leverage: string;
   /** Follows the entry price until the user types a different one. */
   plannedEntry: string;
-  /** Most to lose at the stop (USDT). When set, the position size is
-   *  worked out from it instead of typed. */
-  maxLoss: string;
   stopLoss: string;
   takeProfit: string;
   /** Take profit 2 (empty = one target) and the % sold at take profit 1. */
@@ -72,7 +68,6 @@ export function emptyForm(now: Date = new Date()): TradeFormState {
     avgExit: "",
     leverage: "",
     plannedEntry: "",
-    maxLoss: "",
     stopLoss: "",
     takeProfit: "",
     takeProfit2: "",
@@ -93,7 +88,6 @@ export function hasInput(form: TradeFormState): boolean {
     "avgExit",
     "leverage",
     "plannedEntry",
-    "maxLoss",
     "stopLoss",
     "takeProfit",
     "takeProfit2",
@@ -240,34 +234,6 @@ export function withEntryPrice(
   };
 }
 
-/** The form with the suggested size (from max loss) filled in, but only
- *  while the size box is empty: a size the user typed always wins. */
-export function withSuggestedSize(
-  form: TradeFormState,
-  suggested: string | null,
-): TradeFormState {
-  return suggested !== null && form.positionSize.trim() === ""
-    ? { ...form, positionSize: suggested }
-    : form;
-}
-
-/** What to ask Rust for the position size, or null unless max loss, an
- *  entry (planned, else the entry price) and a stop loss are all numbers. */
-export function toSizeInput(form: TradeFormState): SizeInput | null {
-  const num = (raw: string) => {
-    const v = raw.trim();
-    return v !== "" && UNSIGNED.test(v) ? v : null;
-  };
-  const maxLoss = num(form.maxLoss);
-  const entry =
-    form.plannedEntry.trim() === ""
-      ? num(form.avgEntry)
-      : num(form.plannedEntry);
-  const stopLoss = num(form.stopLoss);
-  if (!maxLoss || !entry || !stopLoss) return null;
-  return { direction: form.direction, entry, stopLoss, maxLoss };
-}
-
 /** The risk-plan numbers to ask Rust about, or null when there is nothing
  *  to work out yet (no entry, or neither stop loss nor take profit) or a
  *  box isn't a number. */
@@ -347,7 +313,8 @@ export function toPlanFields(form: TradeFormState): PlanResult {
         takeProfit: decimal("Take profit", form.takeProfit),
         targetSplit: toTargetSplit(form.tp1Percent, form.takeProfit2),
         positionSize: decimal("Position size", form.positionSize),
-        maxLoss: decimal("Max loss", form.maxLoss),
+        // Size is typed now; max loss is only kept on older saved plans.
+        maxLoss: null,
         leverage: futures && leverage !== "" ? Number(leverage) : null,
         notes: form.notes,
       },
@@ -371,11 +338,11 @@ export function formFromPlan(
     market: plan.market,
     symbol: plan.symbol,
     direction: plan.direction,
-    positionSize: plan.positionSize ?? "",
+    // An older plan may have a size worked out from its max loss.
+    positionSize: plan.positionSize ?? plan.size ?? "",
     avgEntry: plan.entry,
     plannedEntry: plan.entry,
     leverage: plan.leverage === null ? "" : String(plan.leverage),
-    maxLoss: plan.maxLoss ?? "",
     stopLoss: plan.stopLoss ?? "",
     takeProfit: plan.takeProfit ?? "",
     takeProfit2: plan.targetSplit?.second ?? "",

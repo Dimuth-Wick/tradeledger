@@ -11,7 +11,7 @@ use crate::features::journal::{self, JournalInput};
 use crate::features::stats::{self, Stats};
 use crate::features::symbols::{self, SymbolChoice};
 use crate::features::trade_entry::{
-    self, CloseInput, EditInput, PlanInput, PlanPreview, SizeInput, SizeResult, TradeInput,
+    self, CloseInput, EditInput, PlanInput, PlanPreview, TradeInput,
 };
 use crate::features::trade_query::{self, TradePage, TradeQuery};
 use crate::models::{Market, Trade, WithId};
@@ -37,12 +37,6 @@ pub fn preview_trade(input: TradeInput) -> Result<Trade, String> {
 #[tauri::command]
 pub fn preview_plan(input: PlanInput) -> Result<PlanPreview, String> {
     trade_entry::plan_preview(&input).map_err(|e| e.to_string())
-}
-
-/// Position size for a chosen max loss at the stop (fees included).
-#[tauri::command]
-pub fn size_for_risk(input: SizeInput) -> Result<SizeResult, String> {
-    trade_entry::size_for_risk(&input).map_err(|e| e.to_string())
 }
 
 /// What a trade stood to lose at its stop (see `risk::amount_at_risk`).

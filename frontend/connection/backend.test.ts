@@ -26,7 +26,6 @@ import {
   editTrade,
   setVibe,
   previewClose,
-  sizeForRisk,
   amountAtRisk,
   restoreBackup,
   exportTradesCsv,
@@ -221,24 +220,6 @@ describe("trade commands", () => {
           positionSize: "200",
           avgEntry: "100",
           leverage: null,
-        },
-      },
-    ],
-    [
-      "size_for_risk",
-      () =>
-        sizeForRisk({
-          direction: "long",
-          entry: "100",
-          stopLoss: "94.8",
-          maxLoss: "1.5",
-        }),
-      {
-        input: {
-          direction: "long",
-          entry: "100",
-          stopLoss: "94.8",
-          maxLoss: "1.5",
         },
       },
     ],

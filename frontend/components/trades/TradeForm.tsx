@@ -8,12 +8,9 @@ import {
   savePlan,
   previewPlan,
   previewTrade,
-  sizeForRisk,
   symbolChoices,
   type PlanPreview,
   type SavedPlan,
-  type SizeInput,
-  type SizeResult,
   type SymbolChoice,
   type Trade,
 } from "../../connection/backend";
@@ -24,9 +21,7 @@ import {
   hasInput,
   toPlanFields,
   toPlanInput,
-  toSizeInput,
   toTradeInput,
-  withSuggestedSize,
   withEntryPrice,
   type TradeFormState,
 } from "../../logic/tradeForm";
@@ -44,10 +39,6 @@ type Preview = { key: string } & (
 
 type PlanResult = { key: string } & (
   { ok: true; plan: PlanPreview } | { ok: false; error: string }
-);
-
-type SizingResult = { key: string } & (
-  { ok: true; result: SizeResult } | { ok: false; error: string }
 );
 
 /** The symbol menu's "type your own" entry. */
@@ -110,42 +101,7 @@ export default function TradeForm({
     };
   }, [form.market]);
 
-  // Max loss → a suggested position size from Rust. It is only a
-  // suggestion (shown in the size box as a placeholder): it is used while
-  // the box is empty, and any size you type wins.
-  const sizeInput = useMemo(() => toSizeInput(form), [form]);
-  const sizeKey = sizeInput ? JSON.stringify(sizeInput) : null;
-  const [sizing, setSizing] = useState<SizingResult | null>(null);
-  useEffect(() => {
-    if (!sizeKey) return;
-    const input = JSON.parse(sizeKey) as SizeInput;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      sizeForRisk(input).then(
-        (r) => !cancelled && setSizing({ key: sizeKey, ok: true, result: r }),
-        (err) =>
-          !cancelled &&
-          setSizing({ key: sizeKey, ok: false, error: String(err) }),
-      );
-    }, PREVIEW_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [sizeKey]);
-  const currentSizing = sizing && sizing.key === sizeKey ? sizing : null;
-  const suggestedSize = currentSizing?.ok
-    ? currentSizing.result.positionSize
-    : null;
-  const usingSuggestion =
-    suggestedSize !== null && form.positionSize.trim() === "";
-  // The form as it will be saved: the typed size, or the suggestion.
-  const effective = useMemo(
-    () => withSuggestedSize(form, suggestedSize),
-    [form, suggestedSize],
-  );
-
-  const parsed = useMemo(() => toTradeInput(effective), [effective]);
+  const parsed = useMemo(() => toTradeInput(form), [form]);
   useUnsavedChanges(hasInput(form) || shots.length > 0);
   // Identifies the exact input a preview was computed for, so a slow reply
   // for old values is never shown next to newer values.
@@ -169,7 +125,7 @@ export default function TradeForm({
   }, [parsed]);
 
   // R:R and profit/loss at target/stop, as soon as the risk plan has them.
-  const planInput = useMemo(() => toPlanInput(effective), [effective]);
+  const planInput = useMemo(() => toPlanInput(form), [form]);
   const planKey = planInput ? JSON.stringify(planInput) : null;
   useEffect(() => {
     if (!planInput) return;
@@ -187,8 +143,6 @@ export default function TradeForm({
     };
   }, [planInput]);
   const currentPlan = plan && plan.key === planKey ? plan : null;
-
-  const sizeFromRisk = form.maxLoss.trim() !== "";
 
   const current = preview && preview.key === inputKey ? preview : null;
   // A symbol not in the menu (e.g. a spot pair after switching to futures)
@@ -418,17 +372,7 @@ export default function TradeForm({
                   inputMode="decimal"
                   value={form.positionSize}
                   onChange={(e) => set("positionSize", e.target.value)}
-                  className={usingSuggestion ? "suggested" : undefined}
-                  title={
-                    suggestedSize !== null
-                      ? "Suggested from Max loss. Leave it empty to use it, or type your own size."
-                      : undefined
-                  }
-                  placeholder={
-                    suggestedSize !== null
-                      ? `${suggestedSize} (from max loss)`
-                      : "e.g. 500"
-                  }
+                  placeholder="e.g. 500"
                 />
               </label>
               {futures && (
@@ -536,46 +480,6 @@ export default function TradeForm({
 
             <h3 className="form-subhead">Risk plan</h3>
             <div className="row">
-              <label>
-                Max loss (USDT)
-                <input
-                  inputMode="decimal"
-                  value={form.maxLoss}
-                  onChange={(e) => set("maxLoss", e.target.value)}
-                  placeholder="optional, e.g. 1.5"
-                />
-              </label>
-              <label>
-                Loss at stop (incl. 0.1% fee)
-                <input
-                  readOnly
-                  className="locked"
-                  tabIndex={-1}
-                  value={
-                    currentSizing?.ok
-                      ? `${currentSizing.result.lossPercent}%`
-                      : ""
-                  }
-                  placeholder="needs entry and stop loss"
-                />
-              </label>
-            </div>
-            {sizeFromRisk && (
-              <p
-                className={`plan-summary ${
-                  currentSizing && !currentSizing.ok ? "status error" : "hint"
-                }`}
-              >
-                {currentSizing && !currentSizing.ok
-                  ? currentSizing.error
-                  : currentSizing?.ok
-                    ? usingSuggestion
-                      ? `Suggested position size ${usd(currentSizing.result.positionSize, { sign: false })}: hitting the stop loses at most ${usd(form.maxLoss.trim(), { sign: false })} including the fee. It's used while the size box is empty; type your own size to change it.`
-                      : `Suggested position size ${usd(currentSizing.result.positionSize, { sign: false })} for a ${usd(form.maxLoss.trim(), { sign: false })} max loss. You're using your own size; clear the size box to use the suggestion.`
-                    : "Add the entry price and stop loss to work out the position size."}
-              </p>
-            )}
-            <div className="row">
               {!planMode && (
                 <label>
                   Planned entry
@@ -681,7 +585,7 @@ export default function TradeForm({
           {planMode ? (
             <PlanAside
               fields={planFields}
-              size={effective.positionSize}
+              size={form.positionSize}
               result={currentPlan}
             />
           ) : !parsed.ok ? (

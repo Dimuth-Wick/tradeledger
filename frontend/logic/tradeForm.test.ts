@@ -7,10 +7,8 @@ import {
   toPlanFields,
   toPlanInput,
   toExitSplit,
-  toSizeInput,
   toTargetSplit,
   toTradeInput,
-  withSuggestedSize,
   withEntryPrice,
   type TradeFormState,
 } from "./tradeForm";
@@ -25,35 +23,6 @@ function filled(overrides: Partial<TradeFormState> = {}): TradeFormState {
     ...overrides,
   };
 }
-
-describe("toSizeInput", () => {
-  it("needs max loss, an entry and a stop", () => {
-    const f = filled({ avgEntry: "100", stopLoss: "94.8", maxLoss: "1.5" });
-    expect(toSizeInput(f)).toEqual({
-      direction: "long",
-      entry: "100",
-      stopLoss: "94.8",
-      maxLoss: "1.5",
-    });
-    expect(toSizeInput({ ...f, maxLoss: "" })).toBeNull();
-    expect(toSizeInput({ ...f, stopLoss: "" })).toBeNull();
-    expect(toSizeInput({ ...f, maxLoss: "abc" })).toBeNull();
-  });
-
-  it("uses the planned entry when it is typed", () => {
-    const f = filled({
-      avgEntry: "100",
-      plannedEntry: "99",
-      stopLoss: "95",
-      maxLoss: "2",
-    });
-    expect(toSizeInput(f)?.entry).toBe("99");
-  });
-
-  it("counts max loss as typed input", () => {
-    expect(hasInput({ ...emptyForm(), maxLoss: "1.5" })).toBe(true);
-  });
-});
 
 describe("two take profits and two exits", () => {
   it("sends take profit 2 with the share sold at take profit 1", () => {
@@ -98,19 +67,6 @@ describe("two take profits and two exits", () => {
     expect(
       toPlanInput(filled({ takeProfit: "110", takeProfit2: "x" })),
     ).toBeNull();
-  });
-});
-
-describe("withSuggestedSize", () => {
-  it("uses the suggestion only while the size box is empty", () => {
-    const empty = filled({ positionSize: "" });
-    expect(withSuggestedSize(empty, "28.3").positionSize).toBe("28.3");
-    expect(withSuggestedSize(empty, null).positionSize).toBe("");
-    const typed = filled({ positionSize: "50" });
-    expect(withSuggestedSize(typed, "28.3").positionSize).toBe("50");
-    // The typed form itself is never changed.
-    expect(withSuggestedSize(empty, "28.3")).not.toBe(empty);
-    expect(empty.positionSize).toBe("");
   });
 });
 
@@ -302,7 +258,6 @@ describe("plans", () => {
     avgEntry: "100",
     stopLoss: "95",
     takeProfit: "110",
-    maxLoss: "1.5",
     leverage: "10",
   };
 
@@ -328,7 +283,7 @@ describe("plans", () => {
         takeProfit: "110",
         targetSplit: null,
         positionSize: null,
-        maxLoss: "1.5",
+        maxLoss: null,
         leverage: 10,
         notes: "",
       },
@@ -371,8 +326,7 @@ describe("plans", () => {
       direction: "short",
       avgEntry: "200",
       plannedEntry: "200",
-      positionSize: "",
-      maxLoss: "2",
+      positionSize: "38.09", // from the old plan's max loss
       leverage: "5",
       takeProfit2: "170",
       tp1Percent: "75",

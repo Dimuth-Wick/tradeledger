@@ -174,7 +174,8 @@ pub struct PlanPreview {
     pub fees: Option<Decimal>,
 }
 
-/// "How much am I willing to lose?" → position size.
+/// "How much am I willing to lose?" → position size. Only used for older
+/// saved plans that have a max loss and no typed size.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SizeInput {
