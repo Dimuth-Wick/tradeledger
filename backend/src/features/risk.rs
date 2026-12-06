@@ -91,6 +91,19 @@ pub fn favourable_move(direction: Direction, from: Decimal, to: Decimal) -> Deci
     }
 }
 
+/// What you stood to lose if the stop was hit: quantity × entry→stop
+/// distance, in USD to the cent (fees not included, same as R). Uses the
+/// planned entry when given. None without a valid stop.
+pub fn amount_at_risk(
+    direction: Direction,
+    plan_entry: Decimal,
+    stop: Option<Decimal>,
+    qty: Decimal,
+) -> Option<Decimal> {
+    let per_unit = risk_per_unit(direction, plan_entry, stop?).ok()?;
+    Some((per_unit * qty).round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero))
+}
+
 pub fn round_r(value: Decimal) -> Decimal {
     value.round_dp_with_strategy(R_DECIMALS, RoundingStrategy::MidpointAwayFromZero)
 }
@@ -100,6 +113,26 @@ mod tests {
     use super::*;
     use Direction::{Long, Short};
     use rust_decimal_macros::dec;
+
+    #[test]
+    fn amount_at_risk_is_qty_times_distance_to_stop() {
+        // Long 5.9 @ 147, stop 145 → 2 × 5.9 = 11.80.
+        assert_eq!(
+            amount_at_risk(Long, dec!(147), Some(dec!(145)), dec!(5.9)),
+            Some(dec!(11.8))
+        );
+        // Short 3862 @ 0.5754, stop 0.5802 → 0.0048 × 3862 = 18.5376 → 18.54.
+        assert_eq!(
+            amount_at_risk(Short, dec!(0.5754), Some(dec!(0.5802)), dec!(3862)),
+            Some(dec!(18.54))
+        );
+        // No stop, or a stop on the wrong side: nothing to show.
+        assert_eq!(amount_at_risk(Long, dec!(147), None, dec!(1)), None);
+        assert_eq!(
+            amount_at_risk(Long, dec!(147), Some(dec!(150)), dec!(1)),
+            None
+        );
+    }
 
     #[test]
     fn long_risk_reward_and_rr() {

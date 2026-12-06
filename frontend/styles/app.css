@@ -4509,8 +4509,19 @@ button.thumb.hero img {
 }
 
 /* Mistake tags inside the numbers row of a closed trade. */
-.stats > .stat-mistakes {
-  grid-column: span 3;
+/* Seven number tiles and a wider Mistakes tile, all on one row. */
+.stats:has(> .stat-mistakes) {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 2.4fr);
+}
+
+@media (max-width: 1100px) {
+  .stats:has(> .stat-mistakes) {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .stats > .stat-mistakes {
+    grid-column: span 3;
+  }
 }
 
 .stat-mistakes dd {

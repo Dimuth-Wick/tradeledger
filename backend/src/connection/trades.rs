@@ -45,6 +45,21 @@ pub fn size_for_risk(input: SizeInput) -> Result<SizeResult, String> {
     trade_entry::size_for_risk(&input).map_err(|e| e.to_string())
 }
 
+/// What a trade stood to lose at its stop (see `risk::amount_at_risk`).
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RiskInput {
+    pub direction: crate::models::Direction,
+    pub entry: rust_decimal::Decimal,
+    pub stop_loss: Option<rust_decimal::Decimal>,
+    pub qty: rust_decimal::Decimal,
+}
+
+#[tauri::command]
+pub fn amount_at_risk(input: RiskInput) -> Option<rust_decimal::Decimal> {
+    crate::features::risk::amount_at_risk(input.direction, input.entry, input.stop_loss, input.qty)
+}
+
 /// The new-trade symbol menu for one market.
 #[tauri::command]
 pub fn symbol_choices(db: State<'_, Db>, market: Market) -> Result<Vec<SymbolChoice>, String> {

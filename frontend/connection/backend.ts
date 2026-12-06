@@ -396,6 +396,20 @@ export function sizeForRisk(input: SizeInput): Promise<SizeResult> {
   return invoke<SizeResult>("size_for_risk", { input });
 }
 
+/** Mirrors Rust `connection::trades::RiskInput`. */
+export interface RiskInput {
+  direction: Direction;
+  /** Planned entry if given, else the actual entry. */
+  entry: Decimal;
+  stopLoss: Decimal | null;
+  qty: Decimal;
+}
+
+/** USD lost if the stop was hit (qty × entry→stop); null without a stop. */
+export function amountAtRisk(input: RiskInput): Promise<Decimal | null> {
+  return invoke<Decimal | null>("amount_at_risk", { input });
+}
+
 /** Mirrors Rust `trade_entry::CloseInput`: both null = reopen. */
 export interface CloseInput {
   exitPrice: Decimal | null;

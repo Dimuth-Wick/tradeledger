@@ -76,6 +76,7 @@ pub fn run() {
             connection::trades::preview_trade,
             connection::trades::preview_plan,
             connection::trades::size_for_risk,
+            connection::trades::amount_at_risk,
             connection::trades::symbol_choices,
             connection::trades::create_trade,
             connection::trades::update_trade,

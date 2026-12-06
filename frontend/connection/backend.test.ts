@@ -27,6 +27,7 @@ import {
   setVibe,
   previewClose,
   sizeForRisk,
+  amountAtRisk,
   restoreBackup,
   exportTradesCsv,
   updatePlaybook,
@@ -237,6 +238,24 @@ describe("trade commands", () => {
           entry: "100",
           stopLoss: "94.8",
           maxLoss: "1.5",
+        },
+      },
+    ],
+    [
+      "amount_at_risk",
+      () =>
+        amountAtRisk({
+          direction: "short",
+          entry: "147",
+          stopLoss: "150.38",
+          qty: "5.9",
+        }),
+      {
+        input: {
+          direction: "short",
+          entry: "147",
+          stopLoss: "150.38",
+          qty: "5.9",
         },
       },
     ],

@@ -6,6 +6,7 @@ import Screenshots from "../components/trades/Screenshots";
 import TradeTags from "../components/trades/TradeTags";
 import { FillsPanel } from "../components/trades/TradeList";
 import {
+  amountAtRisk,
   getCustomValues,
   getTrade,
   getTradePlaybook,
@@ -200,6 +201,25 @@ function Detail({
 
   const current = journalDirty && preview?.key === inputKey ? preview : null;
   const shown = current?.trade ?? t;
+
+  // USD at risk at the stop (Rust works it out; follows edited levels).
+  const [risk, setRisk] = useState<string | null>(null);
+  const riskEntry = shown.plannedEntry ?? shown.avgEntry;
+  useEffect(() => {
+    let cancelled = false;
+    amountAtRisk({
+      direction: shown.direction,
+      entry: riskEntry,
+      stopLoss: shown.stopLoss,
+      qty: shown.qty,
+    }).then(
+      (r) => !cancelled && setRisk(r),
+      () => !cancelled && setRisk(null),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [shown.direction, riskEntry, shown.stopLoss, shown.qty]);
   const planError = !parsed.ok ? parsed.error : (current?.error ?? null);
   // A broken plan only blocks saving if the plan was actually edited.
   const canSave =
@@ -435,6 +455,10 @@ function Detail({
           label="Net PnL"
           value={usd(t.netPnl, { round: true })}
           cls={pnlClass(t.netPnl)}
+        />
+        <Stat
+          label="Risk at stop"
+          value={risk === null ? "—" : usd(risk, { sign: false })}
         />
         <Stat label="Planned R:R" value={formatRr(shown.plannedRr)} />
         <Stat
