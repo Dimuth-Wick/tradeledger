@@ -304,7 +304,8 @@ describe("rowsFor", () => {
     // 4 rows = 4 × 40 + 3 × 12 = 196 px.
     expect(rowsFor(196)).toBe(4);
     expect(rowsFor(197)).toBe(5);
-    expect(rowsFor(150)).toBe(3);
+    expect(rowsFor(144)).toBe(3); // 3 × 40 + 2 × 12
+    expect(rowsFor(150)).toBe(4);
     expect(rowsFor(0)).toBe(1);
   });
 });
