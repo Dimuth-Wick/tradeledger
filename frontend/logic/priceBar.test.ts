@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Trade } from "../connection/backend";
-import { priceBar } from "./priceBar";
+import { priceBar, sketchPath, SKETCH_END_X, SKETCH_START_X } from "./priceBar";
 
 // Fake trades, only the fields the bar reads.
 const long = {
@@ -71,5 +71,18 @@ describe("price bar", () => {
     } as Trade)!;
     expect(bar.win).toBeNull();
     expect(bar.loss).toEqual({ from: 0, to: 100 });
+  });
+});
+
+describe("sketch path", () => {
+  it("runs from the entry to the exit and stays on the bar", () => {
+    const pts = sketchPath(50, 100);
+    expect(pts[0]).toEqual({ x: SKETCH_START_X, y: 50 });
+    const last = pts[pts.length - 1];
+    expect(last.x).toBe(SKETCH_END_X);
+    expect(last.y).toBeCloseTo(100);
+    expect(pts.every((p) => p.y >= 0 && p.y <= 100)).toBe(true);
+    // It swings, it isn't a straight line.
+    expect(pts.some((p, i) => i > 0 && p.y < pts[i - 1].y)).toBe(true);
   });
 });

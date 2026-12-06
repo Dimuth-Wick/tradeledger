@@ -1,20 +1,25 @@
 import type { Trade } from "../../connection/backend";
 import { pnlClass } from "../../logic/format";
-import { priceBar } from "../../logic/priceBar";
+import {
+  priceBar,
+  sketchPath,
+  SKETCH_END_X,
+  SKETCH_START_X,
+} from "../../logic/priceBar";
 
-/** Marks closer than this (in % of the bar) put their labels on two sides. */
-const CROWDED = 12;
+/** Levels closer than this (in % of the height) put labels on two sides. */
+const CROWDED = 10;
 
 /**
- * The trade's stop, entry, exit and targets on an upright price scale, like
- * the chart beside it: red from the entry to the stop, green to the
- * target, the exit as a dot.
+ * A small sketch of the trade next to its chart: stop, entry and targets as
+ * price lines (higher price = higher up), red from entry to stop, green to
+ * the target, and an example path from the entry to the exit dot.
  */
 export default function PriceBar({ trade }: { trade: Trade }) {
   const bar = priceBar(trade);
   if (!bar) return null;
 
-  // Labels of marks that sit close together alternate right / left.
+  // Labels of levels that sit close together alternate right / left.
   const sorted = [...bar.marks].sort((a, b) => a.at - b.at);
   const side = new Map<string, "right" | "left">();
   sorted.forEach((m, i) => {
@@ -26,6 +31,9 @@ export default function PriceBar({ trade }: { trade: Trade }) {
     );
   });
   const exitCls = pnlClass(trade.netPnl);
+  const entry = bar.marks.find((m) => m.kind === "entry");
+  const exit = bar.marks.find((m) => m.kind === "exit");
+  const path = entry && exit ? sketchPath(entry.at, exit.at) : [];
 
   return (
     <div
@@ -36,7 +44,8 @@ export default function PriceBar({ trade }: { trade: Trade }) {
         .map((m) => `${m.label} ${m.price}`)
         .join(", ")}
     >
-      <div className="pb-track">
+      <span className="pb-hint">Example path</span>
+      <div className="pb-plot">
         {bar.loss && (
           <span
             className="pb-zone pb-loss"
@@ -55,13 +64,40 @@ export default function PriceBar({ trade }: { trade: Trade }) {
             }}
           />
         )}
-        {bar.marks.map((m) => (
+        {bar.marks
+          .filter((m) => m.kind !== "exit")
+          .map((m) => (
+            <span
+              key={m.kind}
+              className={`pb-line pb-${m.kind}`}
+              style={{ bottom: `${m.at}%` }}
+            />
+          ))}
+        {path.length > 0 && (
+          <svg
+            className={`pb-path ${exitCls}`}
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <polyline
+              points={path.map((p) => `${p.x},${100 - p.y}`).join(" ")}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        )}
+        {entry && (
           <span
-            key={m.kind}
-            className={`pb-mark pb-${m.kind} ${m.kind === "exit" ? exitCls : ""}`}
-            style={{ bottom: `${m.at}%` }}
+            className="pb-dot pb-dot-entry"
+            style={{ left: `${SKETCH_START_X}%`, bottom: `${entry.at}%` }}
           />
-        ))}
+        )}
+        {exit && (
+          <span
+            className={`pb-dot pb-dot-exit ${exitCls}`}
+            style={{ left: `${SKETCH_END_X}%`, bottom: `${exit.at}%` }}
+          />
+        )}
         {bar.marks.map((m) => (
           <span
             key={`label-${m.kind}`}

@@ -4212,16 +4212,21 @@ button.primary {
 }
 
 /* The chart fills its column; its height follows the picture. */
+/* The whole Chart box fits on screen: the picture is capped in height and
+   keeps its shape, so a wide chart gets narrower, never squashed. */
 button.thumb.hero {
   aspect-ratio: auto;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   border-radius: 8px;
 }
 
 button.thumb.hero img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
+  max-height: max(260px, calc(100vh - 330px));
 }
 
 .shot-hero figcaption {
@@ -4248,12 +4253,12 @@ button.thumb.hero img {
 
 .chart-row {
   display: flex;
-  gap: 4px;
+  gap: 12px;
   align-items: stretch;
 }
 
 .chart-main {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -4270,17 +4275,12 @@ button.thumb.hero img {
 }
 
 .chart-levels {
-  flex: 0 0 160px;
+  flex: 1 1 300px;
+  min-width: 280px;
   display: flex;
-  min-height: 240px;
-  /* Line the scale up with the picture, not the add-images row below. */
+  min-height: 260px;
+  /* Line the sketch up with the picture, not the add-images row below. */
   padding: 0 0 48px;
-}
-
-/* Track a bit left of centre: room for labels on both sides. */
-.chart-levels .price-bar {
-  justify-content: flex-start;
-  padding-left: 58px;
 }
 
 .levels-edit {
@@ -4289,21 +4289,27 @@ button.thumb.hero img {
   border-top: 1px solid var(--border);
 }
 
-/* Upright price scale: higher price = higher up. */
+/* Trade sketch: price lines (higher = higher up) and an example path. */
 .price-bar {
   position: relative;
   flex: 1;
   display: flex;
-  justify-content: center;
-  /* Room for the top and bottom labels' text. */
-  padding: 18px 0;
+  flex-direction: column;
+  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 8px 10px 10px;
 }
 
-.pb-track {
+.pb-hint {
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+.pb-plot {
   position: relative;
-  width: 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  flex: 1;
+  /* Room for the top / bottom labels and the label column on the right. */
+  margin: 22px 96px 22px 0;
 }
 
 .pb-zone {
@@ -4313,47 +4319,86 @@ button.thumb.hero img {
 }
 
 .pb-loss {
-  background: color-mix(in srgb, var(--neg) 55%, transparent);
+  background: color-mix(in srgb, var(--neg) 16%, transparent);
 }
 
 .pb-win {
-  background: color-mix(in srgb, var(--pos) 55%, transparent);
+  background: color-mix(in srgb, var(--pos) 16%, transparent);
 }
 
-.pb-mark {
+.pb-line {
   position: absolute;
-  left: 50%;
-  width: 22px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--text);
-  transform: translate(-50%, 50%);
+  left: 0;
+  right: -96px;
+  border-top: 2px dashed var(--muted);
+  transform: translateY(50%);
 }
 
-.pb-stop {
-  background: var(--neg);
+.pb-line.pb-stop {
+  border-top-color: var(--neg);
 }
 
-.pb-tp1,
-.pb-tp2 {
-  background: var(--pos);
+.pb-line.pb-tp1,
+.pb-line.pb-tp2 {
+  border-top-color: var(--pos);
 }
 
-.pb-exit {
-  width: 16px;
-  height: 16px;
+.pb-line.pb-entry {
+  border-top-style: solid;
+  border-top-color: var(--text);
+  opacity: 0.7;
+}
+
+.pb-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pb-path polyline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pb-path.pos polyline {
+  stroke: var(--pos);
+}
+
+.pb-path.neg polyline {
+  stroke: var(--neg);
+}
+
+.pb-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--text);
-  border: 3px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
+  transform: translate(-50%, 50%);
+  border: 2px solid var(--surface-2);
   z-index: 1;
 }
 
-.pb-exit.pos {
+.pb-dot-entry {
+  background: var(--text);
+}
+
+.pb-dot-exit {
+  width: 16px;
+  height: 16px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.pb-dot-exit.pos {
   background: var(--pos);
 }
 
-.pb-exit.neg {
+.pb-dot-exit.neg {
   background: var(--neg);
 }
 
@@ -4361,23 +4406,27 @@ button.thumb.hero img {
   position: absolute;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   white-space: nowrap;
-  line-height: 1.2;
+  line-height: 1.15;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-2);
   transform: translateY(50%);
+  z-index: 2;
 }
 
 .pb-label.right {
-  left: 22px;
-  align-items: flex-start;
+  right: -96px;
 }
 
+/* A second label crowding the first sits just left of it. */
 .pb-label.left {
-  right: 22px;
-  align-items: flex-end;
+  right: -6px;
 }
 
 .pb-name {
-  font-size: 0.78em;
+  font-size: 0.75em;
   color: var(--muted);
 }
 

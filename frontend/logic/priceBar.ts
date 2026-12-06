@@ -72,3 +72,34 @@ export function priceBar(t: Trade): PriceBar | null {
     win: targets.length === 0 ? null : zone(e, furthest),
   };
 }
+
+/** A point of the sketch, both 0–100: x left → right, y bottom → top. */
+export interface SketchPoint {
+  x: number;
+  y: number;
+}
+
+/** Where the sketched path starts and ends, left to right (0–100). */
+export const SKETCH_START_X = 8;
+export const SKETCH_END_X = 84;
+
+/**
+ * An example price path from the entry to the exit, for the trade sketch:
+ * a few swings around the straight line, calm at both ends, kept inside
+ * the bar. Only a picture of "entered here, left there"; not real prices.
+ */
+export function sketchPath(entryAt: number, exitAt: number): SketchPoint[] {
+  const steps = 24;
+  const swing = Math.abs(exitAt - entryAt) * 0.18 + 4;
+  const points: SketchPoint[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const line = entryAt + (exitAt - entryAt) * f;
+    const wiggle = swing * Math.sin(f * Math.PI * 5) * Math.sin(f * Math.PI);
+    points.push({
+      x: SKETCH_START_X + (SKETCH_END_X - SKETCH_START_X) * f,
+      y: Math.min(100, Math.max(0, line + wiggle)),
+    });
+  }
+  return points;
+}
