@@ -203,6 +203,11 @@ export default function Screenshots({
           {current.caption && <figcaption>{current.caption}</figcaption>}
         </figure>
       )}
+      {hero && shots.length === 0 && canAdd && (
+        <div className="hero-empty">
+          No chart yet. Paste (Ctrl+V) or drop a screenshot of this trade here.
+        </div>
+      )}
       {!hero && (
         <div className="shots-grid">
           {shots.map((s) => (

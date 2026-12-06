@@ -4555,3 +4555,26 @@ button.thumb.hero img {
     grid-template-columns: 1fr;
   }
 }
+
+/* No picture yet: an empty chart area takes the room, the sketch stays
+   narrow. Adding a picture switches back to the normal layout. */
+.hero-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  padding: 16px;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.chart-row:has(.hero-empty) .chart-main {
+  flex: 1 1 auto;
+}
+
+.chart-row:has(.hero-empty) .chart-levels {
+  flex: 0 0 340px;
+  min-width: 0;
+}
