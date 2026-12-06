@@ -4,7 +4,7 @@
 
 > A free, open-source, offline **crypto trading journal** for your desktop. Import your Binance trades, plan your risk, tag your setups and mistakes, and see what actually makes you money.
 
-![version](https://img.shields.io/badge/version-1.5.0-orange) [![CI](https://github.com/Dimuth-Wick/tradeledger/actions/workflows/ci.yml/badge.svg)](https://github.com/Dimuth-Wick/tradeledger/actions/workflows/ci.yml) ![license](https://img.shields.io/badge/license-MIT-blue) ![stack](https://img.shields.io/badge/Tauri%202-Rust%20%2B%20React-informational)
+![version](https://img.shields.io/badge/version-1.6.0-orange) [![CI](https://github.com/Dimuth-Wick/tradeledger/actions/workflows/ci.yml/badge.svg)](https://github.com/Dimuth-Wick/tradeledger/actions/workflows/ci.yml) ![license](https://img.shields.io/badge/license-MIT-blue) ![stack](https://img.shields.io/badge/Tauri%202-Rust%20%2B%20React-informational)
 
 ![TradeLedger dashboard: key numbers and the daily equity curve](docs/screenshots/dashboard.png)
 
@@ -12,12 +12,12 @@
 
 ## Features
 
-- 📥 **Import** Binance spot and USDT-M futures trade history (CSV), or add trades by hand: pick the pair from a menu, enter the **position size in USDT**, and the quantity, 0.1% fee and profit or loss at your exit are worked out for you; add the exit later, or edit the trade's details any time
+- 📥 **Import** Binance spot and USDT-M futures trade history (CSV), or add trades by hand: pick the pair from a short menu (top futures coins; type any other), enter the **position size in USDT**, and the quantity, 0.1% fee and profit or loss at your exit are worked out for you; add the exit later, or edit the trade's details any time
 - 🧮 **Automatic trade grouping**: partial fills become one trade, with manual merge/split; fees and funding are included in net PnL
-- 🎯 **Risk plan per trade**: entry, stop loss, take profit → planned R:R and the profit or loss at each, shown while you type, plus the actual R-multiple; enter a **max loss** and the position size is suggested; split the plan and the close into **two take profits / two exits** (e.g. 50% at each)
-- 📝 **Plan mode**: write a trade plan before entering (pair, entry, stop, targets, max loss → size, R:R and $ at stop/target), save it, then **take it as a trade** with one click or delete it
+- 🎯 **Risk plan per trade**: entry, stop loss, take profit → planned R:R and the profit or loss at each, shown while you type, plus the actual R-multiple and the **money at risk** at your stop; split the plan and the close into **two take profits / two exits** (e.g. 50% at each)
+- 📝 **Plan mode**: write a trade plan before entering (pair, size, entry, stop, targets → R:R and $ at stop/target), save it, then **take it as a trade** with one click or delete it
 - ⚙️ **Leverage picks**: choose the leverages you use (e.g. 4x 5x 6x 7x) in Settings and pick one with a click
-- 📊 **Dashboard**: win rate, profit factor, expectancy, average win/loss, max drawdown, average R, a **daily equity curve with the running win rate**, win/loss bars, the R distribution, a wins/losses ring and **earnings by futures vs spot, long vs short and coin** (click a bar to filter), in drag-and-drop, resizable widgets
+- 📊 **Dashboard**: win rate, profit factor, expectancy, average win/loss, max drawdown, average R, a **daily equity curve with the running win rate**, win/loss bars, the R distribution, a wins/losses ring and **earnings by futures vs spot, long vs short and coin** (click a bar to filter), a **risk per trade** line with its 30-day average, in drag-and-drop, resizable widgets you can hide in Settings
 - 📅 **PnL calendar** with monthly total profit, total loss and net, in your time zone
 - 🏷️ **Tags, notes (Markdown), screenshots and custom fields** on every trade
 - 📈 **Reports**: each mistake as a share of your losing trades, and each setup (bullish, bearish, ranging…) as a share of all trades with its win rate
