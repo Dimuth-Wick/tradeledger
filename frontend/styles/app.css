@@ -1732,11 +1732,18 @@ html.theme-fade *::after {
   fill: var(--neg);
 }
 
-/* Risk per trade: soft red bars (money that could be lost), the 30-day
-   average as an accent line on top. */
-.chart .bar-risk .recharts-rectangle {
+/* Risk per trade: a red line (money that could be lost), the 30-day
+   average as a dashed accent line. */
+.chart .risk-line .recharts-line-curve {
+  stroke: var(--neg);
+  fill: none;
+}
+
+.chart .risk-line .recharts-line-dot,
+.chart .risk-line .recharts-dot {
   fill: var(--neg);
-  fill-opacity: 0.55;
+  stroke: var(--surface);
+  stroke-width: 1.5px;
 }
 
 .chart .risk-avg-line .recharts-line-curve {
@@ -1769,17 +1776,19 @@ html.theme-fade *::after {
   width: 12px;
 }
 
-.risk-legend .key-bar {
-  height: 10px;
-  border-radius: 2px;
+.risk-legend .key-risk {
+  height: 2px;
+  border-radius: 1px;
   background: var(--neg);
-  opacity: 0.55;
 }
 
 .risk-legend .key-line {
   height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 5px,
+    transparent 5px 8px
+  );
 }
 
 /* Settings → Dashboard: one switch per widget. */

@@ -1,8 +1,7 @@
 import {
-  Bar,
   CartesianGrid,
-  ComposedChart,
   Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -12,8 +11,8 @@ import { chartMotion } from "../../logic/motion";
 import type { RiskRow } from "../../logic/dashboard";
 import { formatDateTime, usd, usdTick } from "../../logic/format";
 
-/** One bar per trade: money lost if the stop was hit. The line is the
- *  average of the last 30 days, to see if risk stays steady. */
+/** Money lost if the stop was hit, trade by trade (red line), and the
+ *  average of the last 30 days (accent line), to see if risk stays steady. */
 export default function RiskBars({
   rows,
   trades,
@@ -34,7 +33,7 @@ export default function RiskBars({
     <>
       <div className="risk-legend">
         <span>
-          <span className="key key-bar" aria-hidden="true" />
+          <span className="key key-risk" aria-hidden="true" />
           At risk per trade
         </span>
         <span>
@@ -49,7 +48,7 @@ export default function RiskBars({
         aria-label={`Money at risk on each of ${rows.length} trades; 30-day average now ${usd(last.avgText, { sign: false })}`}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart
+          <LineChart
             data={rows}
             margin={{ top: 8, right: 16, bottom: 4, left: 0 }}
           >
@@ -77,11 +76,13 @@ export default function RiskBars({
                 );
               }}
             />
-            <Bar
+            <Line
               dataKey="risk"
-              className="bar-risk"
-              maxBarSize={24}
-              radius={2}
+              type="linear"
+              className="risk-line"
+              strokeWidth={2}
+              dot={rows.length <= 60 ? { r: 3 } : false}
+              activeDot={{ r: 5 }}
               {...chartMotion(650)}
             />
             <Line
@@ -89,10 +90,12 @@ export default function RiskBars({
               type="monotone"
               className="risk-avg-line"
               strokeWidth={2}
+              strokeDasharray="6 4"
               dot={false}
+              activeDot={false}
               {...chartMotion(650)}
             />
-          </ComposedChart>
+          </LineChart>
         </ResponsiveContainer>
       </div>
       {rows.length < trades && (
