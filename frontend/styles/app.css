@@ -4211,19 +4211,20 @@ button.primary {
   margin: 0 0 10px;
 }
 
+/* The frame hugs the picture: no empty bands beside a narrow chart. */
 button.thumb.hero {
   aspect-ratio: auto;
-  max-height: 58vh;
-  background: var(--surface-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 10px;
 }
 
 button.thumb.hero img {
+  display: block;
+  width: auto;
   height: auto;
+  max-width: 100%;
   max-height: 58vh;
-  object-fit: contain;
 }
 
 .shot-hero figcaption {
@@ -4244,17 +4245,19 @@ button.thumb.hero img {
 
 .chart-row {
   display: flex;
-  gap: 18px;
+  justify-content: center;
+  gap: 8px;
   align-items: stretch;
 }
 
+/* Chart and its stop/target scale side by side, the scale right after it. */
 .chart-main {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
 .chart-levels {
-  flex: 0 0 210px;
+  flex: 0 0 190px;
   display: flex;
   min-height: 280px;
   padding: 4px 0 52px;
