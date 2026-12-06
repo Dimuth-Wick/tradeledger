@@ -13,6 +13,8 @@ use thiserror::Error;
 use crate::database::{DbError, settings};
 
 const KEY: &str = "dashboard_layout";
+/// Widgets turned off in Settings (a list of ids).
+const HIDDEN_KEY: &str = "dashboard_hidden";
 /// Grid columns (the UI uses the same number).
 pub const COLS: u32 = 12;
 /// Tallest widget, in grid rows.
@@ -45,7 +47,7 @@ struct Widget {
     min: [u32; 2],
 }
 
-const WIDGETS: [Widget; 8] = [
+const WIDGETS: [Widget; 9] = [
     Widget {
         id: "kpis",
         place: [0, 0, 12, 5],
@@ -66,25 +68,31 @@ const WIDGETS: [Widget; 8] = [
         place: [6, 15, 6, 7],
         min: [3, 4],
     },
+    // Money at risk per trade (features/risk_trend.rs).
+    Widget {
+        id: "risk",
+        place: [0, 22, 12, 8],
+        min: [4, 4],
+    },
     // Where the money comes from (features/breakdown.rs).
     Widget {
         id: "outcomes",
-        place: [0, 22, 4, 7],
+        place: [0, 30, 4, 7],
         min: [3, 5],
     },
     Widget {
         id: "market",
-        place: [4, 22, 4, 7],
+        place: [4, 30, 4, 7],
         min: [3, 4],
     },
     Widget {
         id: "side",
-        place: [8, 22, 4, 7],
+        place: [8, 30, 4, 7],
         min: [3, 4],
     },
     Widget {
         id: "coins",
-        place: [0, 29, 12, 8],
+        place: [0, 37, 12, 8],
         min: [4, 4],
     },
 ];
@@ -179,6 +187,34 @@ pub fn save(conn: &Connection, items: &[LayoutItem]) -> Result<Vec<LayoutItem>, 
     Ok(clean)
 }
 
+/// Widgets hidden from the dashboard, in widget order. Unknown ids in a
+/// saved value (e.g. from an older version) are dropped.
+pub fn load_hidden(conn: &Connection) -> Result<Vec<String>, DbError> {
+    let saved: Vec<String> = settings::get(conn, HIDDEN_KEY)?
+        .and_then(|v| serde_json::from_value(v).ok())
+        .unwrap_or_default();
+    Ok(in_widget_order(&saved))
+}
+
+/// Saves which widgets are hidden; returns what was stored.
+pub fn save_hidden(conn: &Connection, ids: &[String]) -> Result<Vec<String>, LayoutError> {
+    if let Some(bad) = ids.iter().find(|id| mins(id).is_none()) {
+        return Err(LayoutError::Unknown(bad.clone()));
+    }
+    let clean = in_widget_order(ids);
+    let value = serde_json::to_value(&clean).map_err(DbError::from)?;
+    settings::set(conn, HIDDEN_KEY, &value)?;
+    Ok(clean)
+}
+
+fn in_widget_order(ids: &[String]) -> Vec<String> {
+    WIDGETS
+        .iter()
+        .filter(|w| ids.iter().any(|id| id == w.id))
+        .map(|w| w.id.to_string())
+        .collect()
+}
+
 /// Forgets the saved layout; returns the default.
 pub fn reset(conn: &Connection) -> Result<Vec<LayoutItem>, DbError> {
     settings::delete(conn, KEY)?;
@@ -212,7 +248,8 @@ mod tests {
         assert_eq!(
             ids,
             [
-                "kpis", "equity", "pnl-bars", "r-dist", "outcomes", "market", "side", "coins"
+                "kpis", "equity", "pnl-bars", "r-dist", "risk", "outcomes", "market", "side",
+                "coins"
             ]
         );
     }
@@ -279,6 +316,24 @@ mod tests {
         )
         .unwrap();
         assert_eq!(load(&conn).unwrap(), default_layout());
+    }
+
+    #[test]
+    fn hidden_widgets_round_trip_in_widget_order() {
+        let conn = open_in_memory().unwrap();
+        assert!(load_hidden(&conn).unwrap().is_empty());
+        let ids = [
+            "r-dist".to_string(),
+            "pnl-bars".to_string(),
+            "r-dist".to_string(),
+        ];
+        assert_eq!(save_hidden(&conn, &ids).unwrap(), ["pnl-bars", "r-dist"]);
+        assert_eq!(load_hidden(&conn).unwrap(), ["pnl-bars", "r-dist"]);
+        let err = save_hidden(&conn, &["pie".to_string()]).unwrap_err();
+        assert_eq!(err.to_string(), "unknown widget \"pie\"");
+        // An old saved id that no longer exists is ignored.
+        settings::set(&conn, HIDDEN_KEY, &json!(["gone", "risk"])).unwrap();
+        assert_eq!(load_hidden(&conn).unwrap(), ["risk"]);
     }
 
     #[test]

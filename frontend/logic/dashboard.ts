@@ -2,6 +2,7 @@ import type {
   Decimal,
   LayoutItem,
   RBucket,
+  RiskPoint,
   Slice,
   Stats,
   TradeQuery,
@@ -260,6 +261,58 @@ export function curveRows(s: Stats): CurveRow[] {
       tradeId: p.tradeId,
     })),
   ];
+}
+
+/** Dashboard widgets: id → title. Rust decides which exist and in what order. */
+export const WIDGET_TITLES: Record<string, string> = {
+  kpis: "Key numbers",
+  equity: "Equity and win rate",
+  "pnl-bars": "Win / loss per trade",
+  "r-dist": "R distribution",
+  risk: "Risk per trade",
+  outcomes: "Trades won and lost",
+  market: "Futures vs spot",
+  side: "Long vs short",
+  coins: "Earnings by coin",
+};
+
+/** The layout without the widgets turned off in Settings. */
+export function visibleLayout(
+  layout: LayoutItem[],
+  hidden: readonly string[],
+): LayoutItem[] {
+  return layout.filter((item) => !hidden.includes(item.i));
+}
+
+/** Turns one widget on or off; the rest stay as they are. */
+export function toggleHidden(hidden: readonly string[], id: string): string[] {
+  return hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
+}
+
+/** A bar of the risk chart. Numbers only draw; text keeps Rust's value. */
+export interface RiskRow {
+  /** Trade number in open order, from 1. */
+  n: number;
+  time: number;
+  symbol: string;
+  tradeId: number;
+  risk: number;
+  riskText: Decimal;
+  avg: number;
+  avgText: Decimal;
+}
+
+export function riskRows(points: RiskPoint[]): RiskRow[] {
+  return points.map((p, i) => ({
+    n: i + 1,
+    time: p.time,
+    symbol: p.symbol,
+    tradeId: p.tradeId,
+    risk: Number(p.risk),
+    riskText: p.risk,
+    avg: Number(p.avg30d),
+    avgText: p.avg30d,
+  }));
 }
 
 /** What the grid reports after a drag/resize (it adds extra fields). */

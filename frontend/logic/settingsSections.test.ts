@@ -15,6 +15,7 @@ describe("settings sections", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
       "appearance",
+      "dashboard",
       "trading",
       "tags",
       "fields",

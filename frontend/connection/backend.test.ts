@@ -35,6 +35,7 @@ import {
   getTradePlaybook,
   getStats,
   saveDashboardLayout,
+  saveHiddenWidgets,
   setTimeZone,
   setTradeTags,
   dbInfo,
@@ -327,6 +328,11 @@ describe("trade commands", () => {
           { i: "kpis", x: 0, y: 0, w: 12, h: 6, minW: 3, minH: 3 },
         ]),
       { items: [{ i: "kpis", x: 0, y: 0, w: 12, h: 6, minW: 3, minH: 3 }] },
+    ],
+    [
+      "save_hidden_widgets",
+      () => saveHiddenWidgets(["r-dist"]),
+      { ids: ["r-dist"] },
     ],
     [
       "create_custom_field",

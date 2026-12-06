@@ -16,6 +16,9 @@ import {
   sliceRows,
   sliceSummary,
   rowsFor,
+  riskRows,
+  toggleHidden,
+  visibleLayout,
 } from "./dashboard";
 
 // Same fake sample as the Rust stats tests: closed nets +9, −4, +10, 0, −2.25
@@ -77,6 +80,7 @@ const stats: Stats = {
     { label: "0R to 1R", from: 0, to: 1, count: 1 },
     { label: "≥ 3R", from: 3, to: null, count: 1 },
   ],
+  riskSeries: [],
   breakdown: {
     byMarket: [
       {
@@ -307,5 +311,43 @@ describe("rowsFor", () => {
     expect(rowsFor(144)).toBe(3); // 3 × 40 + 2 × 12
     expect(rowsFor(150)).toBe(4);
     expect(rowsFor(0)).toBe(1);
+  });
+});
+
+describe("hidden widgets", () => {
+  const layout = [
+    { i: "kpis", x: 0, y: 0, w: 12, h: 5, minW: 3, minH: 3 },
+    { i: "pnl-bars", x: 0, y: 5, w: 6, h: 7, minW: 3, minH: 4 },
+    { i: "r-dist", x: 6, y: 5, w: 6, h: 7, minW: 3, minH: 4 },
+  ];
+  it("leaves out the hidden ones", () => {
+    expect(visibleLayout(layout, ["r-dist"]).map((l) => l.i)).toEqual([
+      "kpis",
+      "pnl-bars",
+    ]);
+    expect(visibleLayout(layout, [])).toEqual(layout);
+  });
+  it("toggles one widget", () => {
+    expect(toggleHidden([], "risk")).toEqual(["risk"]);
+    expect(toggleHidden(["risk", "r-dist"], "risk")).toEqual(["r-dist"]);
+  });
+});
+
+describe("riskRows", () => {
+  it("numbers the trades and keeps the exact text", () => {
+    const rows = riskRows([
+      { tradeId: 7, time: 1, symbol: "BTCUSDT", risk: "10.5", avg30d: "10.5" },
+      { tradeId: 3, time: 2, symbol: "ETHUSDT", risk: "20", avg30d: "15.25" },
+    ]);
+    expect(rows[1]).toEqual({
+      n: 2,
+      time: 2,
+      symbol: "ETHUSDT",
+      tradeId: 3,
+      risk: 20,
+      riskText: "20",
+      avg: 15.25,
+      avgText: "15.25",
+    });
   });
 });

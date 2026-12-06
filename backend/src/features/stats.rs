@@ -19,6 +19,7 @@ use serde::Serialize;
 use crate::database::DbError;
 use crate::features::breakdown::{self, Breakdown};
 use crate::features::calendar::{self, Zone};
+use crate::features::risk_trend::{self, RiskPoint};
 use crate::features::trade_query::{self, TradeQuery};
 use crate::models::{TimestampMs, Trade, TradeStatus};
 
@@ -94,6 +95,8 @@ pub struct Stats {
     pub avg_hold_ms: Option<i64>,
     pub equity_curve: Vec<EquityPoint>,
     pub r_buckets: Vec<RBucket>,
+    /// Money at risk per trade with a stop, in open order (open trades too).
+    pub risk_series: Vec<RiskPoint>,
     /// One point per calendar day from the first close to the last (days
     /// without trades included). Filled by `query`, which knows the zone.
     pub daily: Vec<DayPoint>,
@@ -300,6 +303,7 @@ pub fn compute(trades: &[(i64, &Trade)]) -> Stats {
             .then(|| i64::try_from(hold_sum / i128::from(hold_count)).unwrap_or(i64::MAX)),
         equity_curve: curve,
         r_buckets: buckets,
+        risk_series: risk_trend::series(trades),
         daily: Vec::new(),
         breakdown: breakdown::compute(trades),
     }

@@ -35,6 +35,8 @@ pub mod playbooks;
 pub mod reports;
 /// Planned R:R and R-multiple math.
 pub mod risk;
+/// Money at risk per trade and its 30-day average.
+pub mod risk_trend;
 /// Trade screenshots on disk.
 pub mod screenshots;
 /// Win rate, profit factor, drawdown, equity curve and the rest.

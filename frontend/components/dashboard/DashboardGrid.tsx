@@ -13,8 +13,11 @@ import {
   kpis,
   lastDays,
   RECENT_DAYS,
+  riskRows,
   rowsFor,
   rRows,
+  visibleLayout,
+  WIDGET_TITLES,
   sliceRows,
   type DashFilters,
 } from "../../logic/dashboard";
@@ -24,22 +27,14 @@ import KpiTiles from "./KpiTiles";
 import OutcomeRing from "./OutcomeRing";
 import PnlBars from "./PnlBars";
 import RDistribution from "./RDistribution";
-
-const TITLES: Record<string, string> = {
-  kpis: "Key numbers",
-  equity: "Equity and win rate",
-  "pnl-bars": "Win / loss per trade",
-  "r-dist": "R distribution",
-  outcomes: "Trades won and lost",
-  market: "Futures vs spot",
-  side: "Long vs short",
-  coins: "Earnings by coin",
-};
+import RiskBars from "./RiskBars";
 
 interface Props {
   stats: Stats;
   /** From Rust; also decides which widgets exist. */
   layout: LayoutItem[];
+  /** Widgets turned off in Settings → Dashboard. */
+  hidden: readonly string[];
   /** Drag (by the title bar) and resize only while editing. */
   editing: boolean;
   onLayout: (next: LayoutItem[]) => void;
@@ -52,6 +47,7 @@ interface Props {
 export default function DashboardGrid({
   stats,
   layout,
+  hidden,
   editing,
   onLayout,
   filters,
@@ -80,8 +76,10 @@ export default function DashboardGrid({
     const watch = new ResizeObserver(measure);
     watch.observe(tiles);
     return () => watch.disconnect();
-  }, [containerRef, mounted, layout]);
-  const shown = useMemo(
+  }, [containerRef, mounted, layout, hidden]);
+  // The whole layout (hidden widgets keep their place for when they come
+  // back), and the part on screen.
+  const sized = useMemo(
     () =>
       kpiRows === null
         ? layout
@@ -90,6 +88,7 @@ export default function DashboardGrid({
           ),
     [layout, kpiRows],
   );
+  const shown = useMemo(() => visibleLayout(sized, hidden), [sized, hidden]);
   const rows = useMemo(() => curveRows(stats), [stats]);
   // Without a chosen date range, the daily charts show the last 30 days.
   const ranged = filters.from !== "" || filters.to !== "";
@@ -119,6 +118,10 @@ export default function DashboardGrid({
             withR={stats.tradesWithR}
             closed={stats.closed}
           />
+        );
+      case "risk":
+        return (
+          <RiskBars rows={riskRows(stats.riskSeries)} trades={stats.trades} />
         );
       case "outcomes":
         return <OutcomeRing stats={stats} />;
@@ -166,7 +169,7 @@ export default function DashboardGrid({
 
   // Called once when a drag or resize ends (not on every mouse move).
   const save = (grid: Layout) => {
-    const next = changedLayout(shown, grid);
+    const next = changedLayout(sized, grid);
     if (next) onLayout(next);
   };
 
@@ -191,10 +194,10 @@ export default function DashboardGrid({
             <section
               key={item.i}
               className="widget"
-              aria-label={TITLES[item.i]}
+              aria-label={WIDGET_TITLES[item.i]}
             >
               <h2 className="widget-head">
-                {TITLES[item.i] ?? item.i}
+                {WIDGET_TITLES[item.i] ?? item.i}
                 {editing && <span className="drag-hint">drag to move</span>}
               </h2>
               <div className="widget-body">{body(item.i)}</div>

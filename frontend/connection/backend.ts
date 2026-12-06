@@ -534,6 +534,18 @@ export interface RBucket {
   count: number;
 }
 
+/** Mirrors Rust `risk_trend::RiskPoint`: money at risk on one trade. */
+export interface RiskPoint {
+  tradeId: number;
+  /** Open time. */
+  time: TimestampMs;
+  symbol: string;
+  /** USD lost if the stop was hit (fees not included). */
+  risk: Decimal;
+  /** Average risk of the trades opened in the 30 days up to this one. */
+  avg30d: Decimal;
+}
+
 /** Mirrors Rust `stats::Stats`. PnL figures use closed trades only. */
 export interface Stats {
   trades: number;
@@ -567,6 +579,8 @@ export interface Stats {
   avgHoldMs: number | null;
   equityCurve: EquityPoint[];
   rBuckets: RBucket[];
+  /** Trades with a stop, in open order (open trades too). */
+  riskSeries: RiskPoint[];
   /** Every day from first to last close (quiet days included). */
   daily: DayPoint[];
   /** Results by market, side and coin. */
@@ -767,6 +781,15 @@ export function saveDashboardLayout(
 
 export function resetDashboardLayout(): Promise<LayoutItem[]> {
   return invoke<LayoutItem[]>("reset_dashboard_layout");
+}
+
+/** Ids of the widgets turned off in Settings. */
+export function getHiddenWidgets(): Promise<string[]> {
+  return invoke<string[]>("get_hidden_widgets");
+}
+
+export function saveHiddenWidgets(ids: string[]): Promise<string[]> {
+  return invoke<string[]>("save_hidden_widgets", { ids });
 }
 
 /** Mirrors Rust `calendar::ZoneInfo`. value: "local", "utc" or "+05:30". */

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import DashboardGrid from "../components/dashboard/DashboardGrid";
 import {
   getDashboardLayout,
+  getHiddenWidgets,
   getStats,
   resetDashboardLayout,
   saveDashboardLayout,
@@ -19,6 +20,7 @@ export default function DashboardPage() {
   const [layout, setLayout] = useState<LayoutItem[] | null>(null);
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
 
   const query = useMemo(() => dashQuery(filters), [filters]);
 
@@ -39,6 +41,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     getDashboardLayout().then(setLayout, (err) => setLayoutError(String(err)));
+    // Nothing hidden if this fails: showing every chart is the safe side.
+    getHiddenWidgets().then(setHidden, () => {});
   }, []);
 
   // Show the move at once; Rust checks and stores it. On error, reload
@@ -105,6 +109,7 @@ export default function DashboardPage() {
         <DashboardGrid
           stats={stats}
           layout={layout}
+          hidden={hidden}
           editing={editing}
           onLayout={saveLayout}
           filters={filters}

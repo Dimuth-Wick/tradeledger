@@ -122,6 +122,8 @@ pub fn run() {
             connection::dashboard::get_dashboard_layout,
             connection::dashboard::save_dashboard_layout,
             connection::dashboard::reset_dashboard_layout,
+            connection::dashboard::get_hidden_widgets,
+            connection::dashboard::save_hidden_widgets,
             connection::calendar::get_calendar_month,
             connection::calendar::get_day_trades,
             connection::calendar::get_time_zone,
