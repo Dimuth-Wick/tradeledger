@@ -39,6 +39,14 @@ export default function Screenshots({
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
+  // Hero mode: which picture is shown (wraps around both ways).
+  const [slideRaw, setSlideRaw] = useState(0);
+  const slide =
+    shots.length === 0
+      ? 0
+      : ((slideRaw % shots.length) + shots.length) % shots.length;
+  const setSlide = (n: number) => setSlideRaw(n);
+  const current = shots[slide];
   const picker = useRef<HTMLInputElement>(null);
   // Blob URLs hold memory until revoked; remember them to clean up.
   const created = useRef<string[]>([]);
@@ -152,45 +160,70 @@ export default function Screenshots({
         void upload([...e.dataTransfer.files]);
       }}
     >
-      {hero && shots.length > 0 && (
+      {hero && current && (
         <figure className="shot-hero">
           <button
             type="button"
             className="thumb hero"
             title="Open full size"
-            onClick={() => setViewing(shots[0].id)}
+            onClick={() => setViewing(current.id)}
           >
-            {urls[shots[0].id] ? (
+            {urls[current.id] ? (
               <img
-                src={urls[shots[0].id]}
-                alt={shots[0].caption || "Trade chart"}
+                src={urls[current.id]}
+                alt={current.caption || "Trade chart"}
               />
             ) : (
               <span className="hint">Loading…</span>
             )}
           </button>
-          {shots[0].caption && <figcaption>{shots[0].caption}</figcaption>}
+          {shots.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="hero-nav prev"
+                aria-label="Previous picture"
+                onClick={() => setSlide(slide - 1)}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="hero-nav next"
+                aria-label="Next picture"
+                onClick={() => setSlide(slide + 1)}
+              >
+                ›
+              </button>
+              <span className="hero-count">
+                {slide + 1} / {shots.length}
+              </span>
+            </>
+          )}
+          {current.caption && <figcaption>{current.caption}</figcaption>}
         </figure>
       )}
-      <div className="shots-grid">
-        {(hero ? shots.slice(1) : shots).map((s) => (
-          <figure key={s.id}>
-            <button
-              type="button"
-              className="thumb"
-              title="Open full size"
-              onClick={() => setViewing(s.id)}
-            >
-              {urls[s.id] ? (
-                <img src={urls[s.id]} alt={s.caption || "Trade screenshot"} />
-              ) : (
-                <span className="hint">Loading…</span>
-              )}
-            </button>
-            {s.caption && <figcaption>{s.caption}</figcaption>}
-          </figure>
-        ))}
-      </div>
+      {!hero && (
+        <div className="shots-grid">
+          {shots.map((s) => (
+            <figure key={s.id}>
+              <button
+                type="button"
+                className="thumb"
+                title="Open full size"
+                onClick={() => setViewing(s.id)}
+              >
+                {urls[s.id] ? (
+                  <img src={urls[s.id]} alt={s.caption || "Trade screenshot"} />
+                ) : (
+                  <span className="hint">Loading…</span>
+                )}
+              </button>
+              {s.caption && <figcaption>{s.caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      )}
 
       {canAdd && (
         <div className="shots-add">

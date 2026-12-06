@@ -4229,10 +4229,68 @@ button.thumb.hero img {
   max-height: max(260px, calc(100vh - 330px));
 }
 
+/* Several pictures: one at a time, arrows on the picture to flip. */
+.shot-hero {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.hero-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.6em;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0.75;
+}
+
+.hero-nav:hover {
+  opacity: 1;
+}
+
+.hero-nav.prev {
+  left: 10px;
+}
+
+.hero-nav.next {
+  right: 10px;
+}
+
+.hero-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.8em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Caption sits on the picture, so the box is exactly the picture's
+   height and the sketch beside it lines up. */
 .shot-hero figcaption {
-  font-size: 0.9em;
-  color: var(--muted);
-  margin-top: 6px;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.85em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* Tight box: the chart is the content, not the space around it. */
