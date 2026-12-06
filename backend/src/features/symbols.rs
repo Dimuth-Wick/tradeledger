@@ -15,12 +15,12 @@ pub const SPOT: &[&str] = &[
     "ETHUSDC", "BTCFDUSD", "ETHFDUSD",
 ];
 
-/// The USDⓈ-M perpetuals the owner trades: the top 10 coins plus LINK (all
+/// The USDⓈ-M perpetuals the owner trades: the top coins plus LINK (all
 /// settle in USDT). Any other pair can be typed with "Other", and once
 /// traded it shows in the menu too.
 pub const USDM: &[&str] = &[
     "BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "TRXUSDT",
-    "TONUSDT", "AVAXUSDT", "LINKUSDT",
+    "HYPEUSDT", "LINKUSDT",
 ];
 
 /// Quote coins, longest first so "FDUSD" wins over "USD…" lookalikes.
@@ -115,8 +115,8 @@ mod tests {
         assert_eq!(spot[0].symbol, "BTCUSDT");
         assert!(names(&spot).contains(&"ETHBTC"));
         assert!(!names(&usdm).contains(&"ETHBTC"));
-        assert_eq!(usdm.len(), 11);
-        assert_eq!(usdm[10].symbol, "LINKUSDT");
+        assert_eq!(usdm.len(), 10);
+        assert_eq!(usdm[9].symbol, "LINKUSDT");
         assert!(!names(&usdm).contains(&"1000PEPEUSDT"));
         // Futures here are USDT-margined only.
         assert!(usdm.iter().all(|c| c.quote == "USDT"));

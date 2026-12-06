@@ -28,6 +28,7 @@ import {
 import { useUnsavedChanges } from "../../logic/unsaved";
 import LeveragePicker from "../shared/LeveragePicker";
 import Segmented from "../shared/Segmented";
+import BinanceLogo from "../shared/BinanceLogo";
 import SplitSlider from "../shared/SplitSlider";
 
 /** Wait this long after the last keystroke before asking Rust for a preview. */
@@ -279,13 +280,13 @@ export default function TradeForm({
             setSaveError(null);
           }}
         />
-        <span className="hint">
-          {planMode
-            ? "Write the plan now; take it as a trade later, or delete it."
-            : fromPlan
-              ? `From your ${fromPlan.symbol} plan. Saving the trade removes the plan.`
-              : "Log a trade you took."}
-        </span>
+        {(planMode || fromPlan) && (
+          <span className="hint">
+            {planMode
+              ? "Write the plan now; take it as a trade later, or delete it."
+              : `From your ${fromPlan?.symbol} plan. Saving the trade removes the plan.`}
+          </span>
+        )}
         {fromPlan && onDropPlan && (
           <button type="button" className="link" onClick={onDropPlan}>
             Start empty instead
@@ -298,8 +299,17 @@ export default function TradeForm({
       >
         <div className="fields">
           <fieldset>
-            <legend>{planMode ? "Plan" : "Trade"}</legend>
-            <div className="row">
+            <legend className="trade-legend">
+              {planMode ? "Plan" : "Trade"}
+              <span
+                className="exchange-badge"
+                title="All trades are on Binance"
+              >
+                <BinanceLogo />
+                Binance
+              </span>
+            </legend>
+            <div className="row row-two">
               <label>
                 Market
                 <select
@@ -341,15 +351,6 @@ export default function TradeForm({
                     autoFocus
                   />
                 )}
-              </label>
-              <label>
-                Exchange
-                <input
-                  value="Binance"
-                  readOnly
-                  className="locked"
-                  tabIndex={-1}
-                />
               </label>
             </div>
             <div className="direction" role="group" aria-label="Direction">

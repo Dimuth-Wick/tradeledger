@@ -470,6 +470,33 @@ button.chip.on {
   color: #fff;
 }
 
+/* Trade form: Market and Symbol only (the exchange is always Binance). */
+.row.row-two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.trade-legend {
+  display: flex;
+  align-items: center;
+}
+
+.exchange-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.binance-logo {
+  fill: #f0b90b; /* Binance brand yellow */
+  flex: none;
+}
+
 .row-tags {
   margin-top: 2px;
 }

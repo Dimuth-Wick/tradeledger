@@ -126,8 +126,7 @@ export default function HomePage({
         <h1>Trades</h1>
       </header>
 
-      <section id="new-trade">
-        <h2>New trade</h2>
+      <section id="new-trade" aria-label="New trade">
         <TradeForm
           key={formKey}
           fromPlan={fromPlan}
