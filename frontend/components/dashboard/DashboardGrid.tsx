@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReactGridLayout, {
   useContainerWidth,
   type Layout,
@@ -13,6 +13,7 @@ import {
   kpis,
   lastDays,
   RECENT_DAYS,
+  rowsFor,
   rRows,
   sliceRows,
   type DashFilters,
@@ -57,6 +58,38 @@ export default function DashboardGrid({
   onFilters,
 }: Props) {
   const { width, containerRef, mounted } = useContainerWidth();
+
+  // Key numbers is as tall as its tiles (one row of tiles on a wide window,
+  // more when they wrap), so it never has an empty bottom.
+  const [kpiRows, setKpiRows] = useState<number | null>(null);
+  useEffect(() => {
+    const box = containerRef.current?.querySelector<HTMLElement>(
+      'section[aria-label="Key numbers"]',
+    );
+    const tiles = box?.querySelector<HTMLElement>(".kpis");
+    if (!box || !tiles) return;
+    const measure = () => {
+      const pad = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+      const px =
+        tiles.getBoundingClientRect().bottom -
+        box.getBoundingClientRect().top +
+        pad;
+      setKpiRows(rowsFor(px));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(tiles);
+    return () => watch.disconnect();
+  }, [containerRef, mounted, layout]);
+  const shown = useMemo(
+    () =>
+      kpiRows === null
+        ? layout
+        : layout.map((item) =>
+            item.i === "kpis" ? { ...item, h: kpiRows } : item,
+          ),
+    [layout, kpiRows],
+  );
   const rows = useMemo(() => curveRows(stats), [stats]);
   // Without a chosen date range, the daily charts show the last 30 days.
   const ranged = filters.from !== "" || filters.to !== "";
@@ -133,7 +166,7 @@ export default function DashboardGrid({
 
   // Called once when a drag or resize ends (not on every mouse move).
   const save = (grid: Layout) => {
-    const next = changedLayout(layout, grid);
+    const next = changedLayout(shown, grid);
     if (next) onLayout(next);
   };
 
@@ -142,7 +175,7 @@ export default function DashboardGrid({
       {mounted && (
         <ReactGridLayout
           width={width}
-          layout={layout}
+          layout={shown}
           gridConfig={{
             cols: 12,
             rowHeight: 40,
@@ -154,7 +187,7 @@ export default function DashboardGrid({
           onDragStop={save}
           onResizeStop={save}
         >
-          {layout.map((item) => (
+          {shown.map((item) => (
             <section
               key={item.i}
               className="widget"

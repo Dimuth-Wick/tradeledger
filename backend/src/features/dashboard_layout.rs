@@ -48,43 +48,43 @@ struct Widget {
 const WIDGETS: [Widget; 8] = [
     Widget {
         id: "kpis",
-        place: [0, 0, 12, 6],
+        place: [0, 0, 12, 5],
         min: [3, 3],
     },
     Widget {
         id: "equity",
-        place: [0, 6, 12, 10],
+        place: [0, 5, 12, 10],
         min: [3, 4],
     },
     Widget {
         id: "pnl-bars",
-        place: [0, 16, 6, 7],
+        place: [0, 15, 6, 7],
         min: [3, 4],
     },
     Widget {
         id: "r-dist",
-        place: [6, 16, 6, 7],
+        place: [6, 15, 6, 7],
         min: [3, 4],
     },
     // Where the money comes from (features/breakdown.rs).
     Widget {
         id: "outcomes",
-        place: [0, 23, 4, 7],
+        place: [0, 22, 4, 7],
         min: [3, 5],
     },
     Widget {
         id: "market",
-        place: [4, 23, 4, 7],
+        place: [4, 22, 4, 7],
         min: [3, 4],
     },
     Widget {
         id: "side",
-        place: [8, 23, 4, 7],
+        place: [8, 22, 4, 7],
         min: [3, 4],
     },
     Widget {
         id: "coins",
-        place: [0, 30, 12, 8],
+        place: [0, 29, 12, 8],
         min: [4, 4],
     },
 ];

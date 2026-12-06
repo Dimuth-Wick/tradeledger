@@ -292,6 +292,14 @@ export function changedLayout(
   return changed ? next : null;
 }
 
+/**
+ * Grid rows needed to show `px` pixels of content: a widget `h` rows tall is
+ * h × rowHeight + (h − 1) × margin pixels.
+ */
+export function rowsFor(px: number, rowHeight = 40, margin = 12): number {
+  return Math.max(1, Math.ceil((px + margin) / (rowHeight + margin)));
+}
+
 /** One bar of a "where the money comes from" chart. */
 export interface SliceRow {
   key: string;

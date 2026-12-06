@@ -15,6 +15,7 @@ import {
   rRows,
   sliceRows,
   sliceSummary,
+  rowsFor,
 } from "./dashboard";
 
 // Same fake sample as the Rust stats tests: closed nets +9, −4, +10, 0, −2.25
@@ -295,5 +296,15 @@ describe("daily chart rows", () => {
   it("short axis dates", () => {
     expect(shortDay("2026-09-05")).toBe("Sep 5");
     expect(shortDay("2026-12-31")).toBe("Dec 31");
+  });
+});
+
+describe("rowsFor", () => {
+  it("picks the fewest rows that hold the content", () => {
+    // 4 rows = 4 × 40 + 3 × 12 = 196 px.
+    expect(rowsFor(196)).toBe(4);
+    expect(rowsFor(197)).toBe(5);
+    expect(rowsFor(150)).toBe(3);
+    expect(rowsFor(0)).toBe(1);
   });
 });

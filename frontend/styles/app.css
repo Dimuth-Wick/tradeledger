@@ -1554,6 +1554,10 @@ html.theme-fade *::after {
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 8px;
   margin: 0;
+  /* Natural height, so the widget can be sized to fit it. */
+  flex: none;
+  align-self: stretch;
+  height: max-content;
 }
 
 /* Tiles sit inside the widget card, so they use the page color. */
