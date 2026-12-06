@@ -4213,7 +4213,7 @@ button.primary {
 
 button.thumb.hero {
   aspect-ratio: auto;
-  max-height: 72vh;
+  max-height: 58vh;
   background: var(--surface-2);
   display: flex;
   align-items: center;
@@ -4222,7 +4222,7 @@ button.thumb.hero {
 
 button.thumb.hero img {
   height: auto;
-  max-height: 72vh;
+  max-height: 58vh;
   object-fit: contain;
 }
 
@@ -4256,7 +4256,7 @@ button.thumb.hero img {
 .chart-levels {
   flex: 0 0 210px;
   display: flex;
-  min-height: 320px;
+  min-height: 280px;
   padding: 4px 0 52px;
 }
 
@@ -4376,4 +4376,18 @@ button.thumb.hero img {
     flex-basis: auto;
     min-height: 260px;
   }
+}
+
+/* Mistake tags inside the numbers row of a closed trade. */
+.stats > .stat-mistakes {
+  grid-column: span 3;
+}
+
+.stat-mistakes dd {
+  font-weight: normal;
+  margin-top: 4px;
+}
+
+.stat-mistakes .tag-line {
+  margin: 0;
 }

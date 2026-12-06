@@ -354,13 +354,17 @@ function Detail({
         <Stat label="Quantity" value={t.qty} />
         <Stat label="Avg entry" value={t.avgEntry} />
         <Stat label="Avg exit" value={t.avgExit ?? "—"} />
-        <Stat
-          label="Gross PnL"
-          value={usd(t.grossPnl, { round: true })}
-          cls={pnlClass(t.grossPnl)}
-        />
-        <Stat label="Fees" value={usd(t.fees, { sign: false })} />
-        <Stat label="Funding" value={usd(t.funding)} />
+        {!closed && (
+          <>
+            <Stat
+              label="Gross PnL"
+              value={usd(t.grossPnl, { round: true })}
+              cls={pnlClass(t.grossPnl)}
+            />
+            <Stat label="Fees" value={usd(t.fees, { sign: false })} />
+            <Stat label="Funding" value={usd(t.funding)} />
+          </>
+        )}
         <Stat
           label="Net PnL"
           value={usd(t.netPnl, { round: true })}
@@ -372,6 +376,14 @@ function Detail({
           value={formatR(shown.rMultiple)}
           cls={pnlClass(shown.rMultiple)}
         />
+        {closed && (
+          <div className="stat-mistakes">
+            <dt>Mistakes</dt>
+            <dd>
+              <TradeTags tradeId={t.id} only="Mistake" />
+            </dd>
+          </div>
+        )}
       </dl>
 
       {(!closed || editFirst) && tradeCards}
@@ -447,10 +459,12 @@ function Detail({
         </section>
       )}
 
-      <section className="card">
-        <h2>Tags</h2>
-        <TradeTags tradeId={t.id} />
-      </section>
+      {!closed && (
+        <section className="card">
+          <h2>Tags</h2>
+          <TradeTags tradeId={t.id} />
+        </section>
+      )}
 
       {!closed && (
         <section className="card">

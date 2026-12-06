@@ -8,8 +8,18 @@ import {
 import { FALLBACK_COLOR, toggleTag } from "../../logic/tagIndex";
 import TagChip from "../shared/TagChip";
 
-/** Tag picker on the trade detail page. Each click saves immediately. */
-export default function TradeTags({ tradeId }: { tradeId: number }) {
+/**
+ * Tag picker on the trade detail page. Each click saves immediately.
+ * `only` = show just the group with this name (e.g. "Mistake"); tags of
+ * other groups stay on the trade untouched.
+ */
+export default function TradeTags({
+  tradeId,
+  only,
+}: {
+  tradeId: number;
+  only?: string;
+}) {
   const [groups, setGroups] = useState<TagGroup[] | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,16 +53,22 @@ export default function TradeTags({ tradeId }: { tradeId: number }) {
   }
 
   if (!groups) return error ? <p className="status error">{error}</p> : null;
-  const withTags = groups.filter((g) => g.tags.length > 0);
+  const withTags = groups.filter(
+    (g) =>
+      g.tags.length > 0 &&
+      (only === undefined || g.name.toLowerCase() === only.toLowerCase()),
+  );
 
   return (
     <div className="trade-tags">
       {withTags.length === 0 && (
-        <p className="hint">No tags yet. Create some in Settings → Tags.</p>
+        <p className="hint">
+          No {only ? `${only} ` : ""}tags yet. Create some in Settings → Tags.
+        </p>
       )}
       {withTags.map((g) => (
         <div className="tag-line" key={g.id}>
-          <span className="tag-group-name">{g.name}</span>
+          {!only && <span className="tag-group-name">{g.name}</span>}
           {g.tags.map((t) => (
             <TagChip
               key={t.id}
