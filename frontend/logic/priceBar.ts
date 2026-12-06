@@ -1,6 +1,6 @@
 import type { Trade } from "../connection/backend";
 
-/** One price on the bar. `at` is 0–100: how far along the bar it sits. */
+/** One price on the bar. `at` is 0–100: 0 = lowest price, 100 = highest. */
 export interface BarMark {
   kind: "stop" | "entry" | "exit" | "tp1" | "tp2";
   label: string;
@@ -8,19 +8,24 @@ export interface BarMark {
   at: number;
 }
 
+/** A stretch of the bar, `from` below `to` (both 0–100). */
+export interface BarZone {
+  from: number;
+  to: number;
+}
+
 export interface PriceBar {
   marks: BarMark[];
-  /** Red zone: entry back to the stop (absent with no stop). */
-  loss: { from: number; to: number } | null;
-  /** Green zone: entry out to the furthest target (absent with no target). */
-  win: { from: number; to: number } | null;
+  /** Red zone: entry to the stop (absent with no stop). */
+  loss: BarZone | null;
+  /** Green zone: entry to the furthest target (absent with no target). */
+  win: BarZone | null;
 }
 
 /**
- * Where a trade's stop, entry, exit and targets sit, as positions along one
- * bar. The bar always runs "against you → in your favour", so a short is
- * drawn mirrored: stop on the left, targets on the right, for both sides.
- * Null when there's no stop and no target (nothing worth drawing).
+ * Where a trade's stop, entry, exit and targets sit on a price scale, like
+ * on the chart: higher price = higher on the bar. A long has its target on
+ * top, a short its stop. Null when there's no stop and no target.
  * Display only; the money math stays in Rust.
  */
 export function priceBar(t: Trade): PriceBar | null {
@@ -41,24 +46,29 @@ export function priceBar(t: Trade): PriceBar | null {
   if (t.avgExit !== null)
     raw.push({ kind: "exit", label: "Exit", price: t.avgExit });
 
-  // "In your favour" as a number: price for a long, minus price for a short.
-  const sign = t.direction === "long" ? 1 : -1;
-  const favour = raw.map((m) => sign * Number(m.price));
-  const lo = Math.min(...favour);
-  const hi = Math.max(...favour);
-  const span = hi - lo;
-  const at = (v: number) => (span === 0 ? 50 : ((v - lo) / span) * 100);
+  const prices = raw.map((m) => Number(m.price));
+  const lo = Math.min(...prices);
+  const span = Math.max(...prices) - lo;
+  const marks = raw.map((m, i) => ({
+    ...m,
+    at: span === 0 ? 50 : ((prices[i] - lo) / span) * 100,
+  }));
 
-  const marks = raw.map((m, i) => ({ ...m, at: at(favour[i]) }));
   const pos = (k: BarMark["kind"]) => marks.find((m) => m.kind === k)?.at;
+  const zone = (a: number, b: number) => ({
+    from: Math.min(a, b),
+    to: Math.max(a, b),
+  });
   const e = pos("entry") ?? 0;
   const s = pos("stop");
   const targets = marks
     .filter((m) => m.kind === "tp1" || m.kind === "tp2")
     .map((m) => m.at);
+  const furthest =
+    t.direction === "long" ? Math.max(...targets) : Math.min(...targets);
   return {
     marks,
-    loss: s === undefined ? null : { from: s, to: e },
-    win: targets.length === 0 ? null : { from: e, to: Math.max(...targets) },
+    loss: s === undefined ? null : zone(e, s),
+    win: targets.length === 0 ? null : zone(e, furthest),
   };
 }

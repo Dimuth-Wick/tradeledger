@@ -24,7 +24,7 @@ describe("price bar", () => {
     expect(bar.win).toEqual({ from: 50, to: 100 });
   });
 
-  it("mirrors a short so the stop is still on the left", () => {
+  it("puts a short's stop on top, like the chart", () => {
     const short = {
       ...long,
       direction: "short",
@@ -33,7 +33,10 @@ describe("price bar", () => {
       takeProfit: "90",
     } as unknown as Trade;
     // Exit past the stop: the bar widens, the stop is no longer the edge.
-    expect(at(short)).toEqual({ exit: 0, stop: 20, entry: 60, tp1: 100 });
+    expect(at(short)).toEqual({ stop: 80, entry: 40, tp1: 0, exit: 100 });
+    const bar = priceBar(short)!;
+    expect(bar.loss).toEqual({ from: 40, to: 80 });
+    expect(bar.win).toEqual({ from: 0, to: 40 });
   });
 
   it("shows both targets and the planned entry", () => {

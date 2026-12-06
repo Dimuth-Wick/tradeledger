@@ -377,35 +377,33 @@ function Detail({
       {(!closed || editFirst) && tradeCards}
 
       {closed && (
-        <>
-          <section className="card chart-card">
-            <h2>Chart</h2>
-            <Screenshots ownerId={t.id} hero />
-          </section>
-
-          <section className="card levels-card">
-            <h2>Stop &amp; target</h2>
-            <button
-              type="button"
-              className="link levels-toggle"
-              onClick={() => setLevelsOpen((o) => !o)}
-            >
-              {levelsOpen
-                ? "Hide"
-                : t.stopLoss === null && t.takeProfit === null
-                  ? "Add stop loss / take profit"
-                  : "Edit levels"}
-            </button>
-            {t.stopLoss === null && t.takeProfit === null && !levelsOpen ? (
-              <p className="hint">No stop loss or take profit saved.</p>
-            ) : (
-              <PriceBar trade={shown} />
+        <section className="card chart-card">
+          <h2>Chart</h2>
+          <button
+            type="button"
+            className="link levels-toggle"
+            onClick={() => setLevelsOpen((o) => !o)}
+          >
+            {levelsOpen
+              ? "Hide levels"
+              : t.stopLoss === null && t.takeProfit === null
+                ? "Add stop loss / take profit"
+                : "Edit levels"}
+          </button>
+          <div className="chart-row">
+            <div className="chart-main">
+              <Screenshots ownerId={t.id} hero />
+            </div>
+            {(shown.stopLoss !== null || shown.takeProfit !== null) && (
+              <aside className="chart-levels" aria-label="Stop and target">
+                <PriceBar trade={shown} />
+              </aside>
             )}
-            {(levelsOpen || planError) && (
-              <div className="levels-edit">{planFields}</div>
-            )}
-          </section>
-        </>
+          </div>
+          {(levelsOpen || planError) && (
+            <div className="levels-edit">{planFields}</div>
+          )}
+        </section>
       )}
 
       {!closed && (
@@ -415,18 +413,20 @@ function Detail({
         </section>
       )}
 
-      <section className="card">
-        <h2>Trading rules</h2>
-        <RulesPicker
-          playbooks={playbooks}
-          playbookId={pbId}
-          onPick={(id) => {
-            setPbId(id);
-            setChecked(id === savedPb.playbookId ? savedPb.checked : []);
-            setMessage(null);
-          }}
-        />
-      </section>
+      {!closed && (
+        <section className="card">
+          <h2>Trading rules</h2>
+          <RulesPicker
+            playbooks={playbooks}
+            playbookId={pbId}
+            onPick={(id) => {
+              setPbId(id);
+              setChecked(id === savedPb.playbookId ? savedPb.checked : []);
+              setMessage(null);
+            }}
+          />
+        </section>
+      )}
 
       {fields.length > 0 && (
         <section className="card">
