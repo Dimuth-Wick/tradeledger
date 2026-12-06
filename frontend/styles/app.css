@@ -4211,20 +4211,17 @@ button.primary {
   margin: 0 0 10px;
 }
 
-/* The frame hugs the picture: no empty bands beside a narrow chart. */
+/* The chart fills its column; its height follows the picture. */
 button.thumb.hero {
   aspect-ratio: auto;
-  width: fit-content;
-  max-width: 100%;
-  border-radius: 10px;
+  width: 100%;
+  border-radius: 8px;
 }
 
 button.thumb.hero img {
   display: block;
-  width: auto;
+  width: 100%;
   height: auto;
-  max-width: 100%;
-  max-height: 58vh;
 }
 
 .shot-hero figcaption {
@@ -4233,34 +4230,57 @@ button.thumb.hero img {
   margin-top: 6px;
 }
 
-.chart-card {
+/* Tight box: the chart is the content, not the space around it. */
+.trade-detail .card.chart-card {
   position: relative;
+  padding: 12px;
+}
+
+.trade-detail .card.chart-card > h2 {
+  margin: 2px 4px 10px;
 }
 
 .levels-toggle {
   position: absolute;
-  top: 46px;
-  right: 18px;
+  top: 12px;
+  right: 16px;
 }
 
 .chart-row {
   display: flex;
-  justify-content: center;
-  gap: 8px;
+  gap: 4px;
   align-items: stretch;
 }
 
-/* Chart and its stop/target scale side by side, the scale right after it. */
 .chart-main {
-  flex: 0 1 auto;
+  flex: 1;
   min-width: 0;
 }
 
+.chart-main .shots {
+  padding: 0;
+}
+
+.chart-main .shot-hero {
+  margin: 0;
+}
+
+.chart-main .shots-add {
+  margin-top: 8px;
+}
+
 .chart-levels {
-  flex: 0 0 190px;
+  flex: 0 0 160px;
   display: flex;
-  min-height: 280px;
-  padding: 4px 0 52px;
+  min-height: 240px;
+  /* Line the scale up with the picture, not the add-images row below. */
+  padding: 0 0 48px;
+}
+
+/* Track a bit left of centre: room for labels on both sides. */
+.chart-levels .price-bar {
+  justify-content: flex-start;
+  padding-left: 58px;
 }
 
 .levels-edit {
