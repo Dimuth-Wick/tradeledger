@@ -332,6 +332,72 @@ function Detail({
     </>
   );
 
+  const notesBlock = (
+    <>
+      <section className="card">
+        <div className="notes-head">
+          <h2>Notes</h2>
+          <div className="direction" role="tablist" aria-label="Notes view">
+            {(["write", "preview"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={notesTab === tab}
+                className={notesTab === tab ? "active long" : ""}
+                onClick={() => setNotesTab(tab)}
+              >
+                {tab === "write" ? "Write" : "Preview"}
+              </button>
+            ))}
+          </div>
+        </div>
+        {notesTab === "write" ? (
+          <textarea
+            className="notes-input"
+            aria-label="Notes"
+            rows={10}
+            value={form.notes}
+            placeholder={
+              "Why did you take it? What went well or wrong?\n\n" +
+              "Markdown works: **bold**, - lists, ## headings, [links](https://…)"
+            }
+            onChange={(e) => set("notes", e.target.value)}
+          />
+        ) : (
+          <Notes text={form.notes} />
+        )}
+      </section>
+
+      <div className="actions">
+        {message && (
+          <span className={`status ${message.ok ? "ok" : "error"}`}>
+            {message.text}
+          </span>
+        )}
+        <button
+          type="button"
+          disabled={!dirty || saving}
+          onClick={() => {
+            setForm(formFromTrade(t));
+            setDrafts(draftsFrom(fields, savedValues));
+            setMessage(null);
+          }}
+        >
+          Discard changes
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={!canSave}
+          onClick={save}
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <>
       <h1>
@@ -473,69 +539,23 @@ function Detail({
         </section>
       )}
 
-      <section className="card">
-        <div className="notes-head">
-          <h2>Notes</h2>
-          <div className="direction" role="tablist" aria-label="Notes view">
-            {(["write", "preview"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={notesTab === tab}
-                className={notesTab === tab ? "active long" : ""}
-                onClick={() => setNotesTab(tab)}
-              >
-                {tab === "write" ? "Write" : "Preview"}
-              </button>
-            ))}
+      {closed && !editFirst ? (
+        // Closed trade: notes on the left, exit / edit on the right.
+        <div className="closed-split">
+          <div className="notes-col">{notesBlock}</div>
+          <div className="exit-col">
+            {/* Exit first so its top lines up with Notes. */}
+            {t.isManual && <ExitCard trade={t} onSaved={onSaved} />}
+            {t.isManual ? (
+              <EditTradeCard trade={t} onSaved={onSaved} startOpen={false} />
+            ) : (
+              tradeCards
+            )}
           </div>
         </div>
-        {notesTab === "write" ? (
-          <textarea
-            className="notes-input"
-            aria-label="Notes"
-            rows={10}
-            value={form.notes}
-            placeholder={
-              "Why did you take it? What went well or wrong?\n\n" +
-              "Markdown works: **bold**, - lists, ## headings, [links](https://…)"
-            }
-            onChange={(e) => set("notes", e.target.value)}
-          />
-        ) : (
-          <Notes text={form.notes} />
-        )}
-      </section>
-
-      <div className="actions">
-        {message && (
-          <span className={`status ${message.ok ? "ok" : "error"}`}>
-            {message.text}
-          </span>
-        )}
-        <button
-          type="button"
-          disabled={!dirty || saving}
-          onClick={() => {
-            setForm(formFromTrade(t));
-            setDrafts(draftsFrom(fields, savedValues));
-            setMessage(null);
-          }}
-        >
-          Discard changes
-        </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={!canSave}
-          onClick={save}
-        >
-          {saving ? "Saving…" : "Save"}
-        </button>
-      </div>
-
-      {closed && !editFirst && tradeCards}
+      ) : (
+        notesBlock
+      )}
 
       {!t.isManual && (
         <section className="card">
