@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import type { Trade } from "../connection/backend";
+import { priceBar } from "./priceBar";
+
+// Fake trades, only the fields the bar reads.
+const long = {
+  direction: "long",
+  avgEntry: "100",
+  plannedEntry: null,
+  avgExit: "105",
+  stopLoss: "90",
+  takeProfit: "110",
+  targetSplit: null,
+} as unknown as Trade;
+
+const at = (t: Trade) =>
+  Object.fromEntries(priceBar(t)!.marks.map((m) => [m.kind, m.at]));
+
+describe("price bar", () => {
+  it("places a long from stop to target", () => {
+    expect(at(long)).toEqual({ stop: 0, entry: 50, tp1: 100, exit: 75 });
+    const bar = priceBar(long)!;
+    expect(bar.loss).toEqual({ from: 0, to: 50 });
+    expect(bar.win).toEqual({ from: 50, to: 100 });
+  });
+
+  it("mirrors a short so the stop is still on the left", () => {
+    const short = {
+      ...long,
+      direction: "short",
+      avgExit: "115",
+      stopLoss: "110",
+      takeProfit: "90",
+    } as unknown as Trade;
+    // Exit past the stop: the bar widens, the stop is no longer the edge.
+    expect(at(short)).toEqual({ exit: 0, stop: 20, entry: 60, tp1: 100 });
+  });
+
+  it("shows both targets and the planned entry", () => {
+    const split = {
+      ...long,
+      plannedEntry: "100",
+      avgEntry: "101",
+      avgExit: null,
+      targetSplit: { firstPercent: "50", second: "130" },
+    } as unknown as Trade;
+    const bar = priceBar(split)!;
+    expect(bar.marks.map((m) => m.label)).toEqual([
+      "Stop",
+      "Entry",
+      "TP1",
+      "TP2",
+    ]);
+    expect(bar.win).toEqual({ from: 25, to: 100 });
+  });
+
+  it("draws nothing with no stop and no target", () => {
+    expect(
+      priceBar({ ...long, stopLoss: null, takeProfit: null } as Trade),
+    ).toBeNull();
+  });
+
+  it("works with only a stop", () => {
+    const bar = priceBar({
+      ...long,
+      takeProfit: null,
+      avgExit: null,
+    } as Trade)!;
+    expect(bar.win).toBeNull();
+    expect(bar.loss).toEqual({ from: 0, to: 100 });
+  });
+});

@@ -43,6 +43,7 @@ import {
 import { checklistDirty } from "../logic/playbooks";
 import { useUnsavedChanges } from "../logic/unsaved";
 import SplitSlider from "../components/shared/SplitSlider";
+import PriceBar from "../components/trades/PriceBar";
 
 const PREVIEW_DELAY_MS = 250;
 
@@ -108,6 +109,9 @@ function Detail({
   const [form, setForm] = useState<JournalForm>(() => formFromTrade(t));
   const [tp2Open, setTp2Open] = useState(false);
   const showTp2 = tp2Open || form.takeProfit2.trim() !== "";
+  // A closed trade is for learning: chart first, the plan boxes tucked away.
+  const closed = t.status === "closed";
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const [notesTab, setNotesTab] = useState<"write" | "preview">(
     t.notes ? "preview" : "write",
   );
@@ -233,6 +237,101 @@ function Detail({
     }
   }
 
+  const planFields = (
+    <>
+      <div className="row">
+        <label>
+          Planned entry
+          <input
+            inputMode="decimal"
+            value={form.plannedEntry}
+            placeholder={`= avg entry ${t.avgEntry}`}
+            onChange={(e) => set("plannedEntry", e.target.value)}
+          />
+        </label>
+        <label>
+          Stop loss
+          <input
+            inputMode="decimal"
+            value={form.stopLoss}
+            onChange={(e) => set("stopLoss", e.target.value)}
+          />
+        </label>
+        <label>
+          Take profit
+          <input
+            inputMode="decimal"
+            value={form.takeProfit}
+            onChange={(e) => set("takeProfit", e.target.value)}
+          />
+        </label>
+        <label>
+          Leverage
+          <input
+            inputMode="numeric"
+            value={form.leverage}
+            placeholder="e.g. 10"
+            onChange={(e) => set("leverage", e.target.value)}
+          />
+        </label>
+      </div>
+      {showTp2 ? (
+        <div className="row split-row">
+          <SplitSlider
+            label="Sold at take profit 1"
+            first="TP1"
+            second="TP2"
+            value={form.tp1Percent}
+            onChange={(v) => set("tp1Percent", v)}
+          />
+          <label>
+            Take profit 2 (the rest)
+            <input
+              inputMode="decimal"
+              value={form.takeProfit2}
+              onChange={(e) => set("takeProfit2", e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="link split-remove"
+            onClick={() => {
+              setTp2Open(false);
+              setForm((f) => ({ ...f, takeProfit2: "", tp1Percent: "50" }));
+            }}
+          >
+            Remove take profit 2
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="link split-add"
+          onClick={() => setTp2Open(true)}
+        >
+          + Take profit 2 (sell part at each target)
+        </button>
+      )}
+      {planError && <p className="status error">{planError}</p>}
+    </>
+  );
+
+  const tradeCards = (
+    <>
+      {t.isManual ? (
+        <EditTradeCard trade={t} onSaved={onSaved} startOpen={editFirst} />
+      ) : (
+        <p className="hint">
+          This trade was imported: its pair, size, prices and dates come from
+          the Binance file (use Fills / Merge in the trade log to regroup it).
+          The plan, notes, tags, trading rules and screenshots are yours to
+          edit.
+        </p>
+      )}
+      {t.isManual && <ExitCard trade={t} onSaved={onSaved} />}
+    </>
+  );
+
   return (
     <>
       <h1>
@@ -275,96 +374,46 @@ function Detail({
         />
       </dl>
 
-      {t.isManual ? (
-        <EditTradeCard trade={t} onSaved={onSaved} startOpen={editFirst} />
-      ) : (
-        <p className="hint">
-          This trade was imported: its pair, size, prices and dates come from
-          the Binance file (use Fills / Merge in the trade log to regroup it).
-          The plan, notes, tags, trading rules and screenshots below are yours
-          to edit.
-        </p>
-      )}
+      {(!closed || editFirst) && tradeCards}
 
-      {t.isManual && <ExitCard trade={t} onSaved={onSaved} />}
+      {closed && (
+        <>
+          <section className="card chart-card">
+            <h2>Chart</h2>
+            <Screenshots ownerId={t.id} hero />
+          </section>
 
-      <section className="card">
-        <h2>Plan</h2>
-        <div className="row">
-          <label>
-            Planned entry
-            <input
-              inputMode="decimal"
-              value={form.plannedEntry}
-              placeholder={`= avg entry ${t.avgEntry}`}
-              onChange={(e) => set("plannedEntry", e.target.value)}
-            />
-          </label>
-          <label>
-            Stop loss
-            <input
-              inputMode="decimal"
-              value={form.stopLoss}
-              onChange={(e) => set("stopLoss", e.target.value)}
-            />
-          </label>
-          <label>
-            Take profit
-            <input
-              inputMode="decimal"
-              value={form.takeProfit}
-              onChange={(e) => set("takeProfit", e.target.value)}
-            />
-          </label>
-          <label>
-            Leverage
-            <input
-              inputMode="numeric"
-              value={form.leverage}
-              placeholder="e.g. 10"
-              onChange={(e) => set("leverage", e.target.value)}
-            />
-          </label>
-        </div>
-        {showTp2 ? (
-          <div className="row split-row">
-            <SplitSlider
-              label="Sold at take profit 1"
-              first="TP1"
-              second="TP2"
-              value={form.tp1Percent}
-              onChange={(v) => set("tp1Percent", v)}
-            />
-            <label>
-              Take profit 2 (the rest)
-              <input
-                inputMode="decimal"
-                value={form.takeProfit2}
-                onChange={(e) => set("takeProfit2", e.target.value)}
-              />
-            </label>
+          <section className="card levels-card">
+            <h2>Stop &amp; target</h2>
             <button
               type="button"
-              className="link split-remove"
-              onClick={() => {
-                setTp2Open(false);
-                setForm((f) => ({ ...f, takeProfit2: "", tp1Percent: "50" }));
-              }}
+              className="link levels-toggle"
+              onClick={() => setLevelsOpen((o) => !o)}
             >
-              Remove take profit 2
+              {levelsOpen
+                ? "Hide"
+                : t.stopLoss === null && t.takeProfit === null
+                  ? "Add stop loss / take profit"
+                  : "Edit levels"}
             </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="link split-add"
-            onClick={() => setTp2Open(true)}
-          >
-            + Take profit 2 (sell part at each target)
-          </button>
-        )}
-        {planError && <p className="status error">{planError}</p>}
-      </section>
+            {t.stopLoss === null && t.takeProfit === null && !levelsOpen ? (
+              <p className="hint">No stop loss or take profit saved.</p>
+            ) : (
+              <PriceBar trade={shown} />
+            )}
+            {(levelsOpen || planError) && (
+              <div className="levels-edit">{planFields}</div>
+            )}
+          </section>
+        </>
+      )}
+
+      {!closed && (
+        <section className="card">
+          <h2>Plan</h2>
+          {planFields}
+        </section>
+      )}
 
       <section className="card">
         <h2>Trading rules</h2>
@@ -403,10 +452,12 @@ function Detail({
         <TradeTags tradeId={t.id} />
       </section>
 
-      <section className="card">
-        <h2>Screenshots</h2>
-        <Screenshots ownerId={t.id} />
-      </section>
+      {!closed && (
+        <section className="card">
+          <h2>Screenshots</h2>
+          <Screenshots ownerId={t.id} />
+        </section>
+      )}
 
       <section className="card">
         <div className="notes-head">
@@ -469,6 +520,8 @@ function Detail({
           {saving ? "Saving…" : "Save"}
         </button>
       </div>
+
+      {closed && !editFirst && tradeCards}
 
       {!t.isManual && (
         <section className="card">

@@ -23,12 +23,15 @@ export default function Screenshots({
   kind = "trade",
   paste = true,
   canAdd = true,
+  hero = false,
 }: {
   ownerId: number;
   kind?: ShotKind;
   paste?: boolean;
   /** false = only show the images (no add bar, no drop target). */
   canAdd?: boolean;
+  /** true = the first image big (the chart to study), the rest below. */
+  hero?: boolean;
 }) {
   const [shots, setShots] = useState<Screenshot[]>([]);
   const [urls, setUrls] = useState<Record<number, string>>({});
@@ -149,8 +152,28 @@ export default function Screenshots({
         void upload([...e.dataTransfer.files]);
       }}
     >
+      {hero && shots.length > 0 && (
+        <figure className="shot-hero">
+          <button
+            type="button"
+            className="thumb hero"
+            title="Open full size"
+            onClick={() => setViewing(shots[0].id)}
+          >
+            {urls[shots[0].id] ? (
+              <img
+                src={urls[shots[0].id]}
+                alt={shots[0].caption || "Trade chart"}
+              />
+            ) : (
+              <span className="hint">Loading…</span>
+            )}
+          </button>
+          {shots[0].caption && <figcaption>{shots[0].caption}</figcaption>}
+        </figure>
+      )}
       <div className="shots-grid">
-        {shots.map((s) => (
+        {(hero ? shots.slice(1) : shots).map((s) => (
           <figure key={s.id}>
             <button
               type="button"

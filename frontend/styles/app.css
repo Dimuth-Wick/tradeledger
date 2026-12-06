@@ -4204,3 +4204,147 @@ button.primary {
 .leverage-setting .hint {
   margin-top: 0;
 }
+
+/* --- Closed trade: the chart first, stop & target as a bar --- */
+
+.shot-hero {
+  margin: 0 0 10px;
+}
+
+button.thumb.hero {
+  aspect-ratio: auto;
+  max-height: 72vh;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.thumb.hero img {
+  height: auto;
+  max-height: 72vh;
+  object-fit: contain;
+}
+
+.shot-hero figcaption {
+  font-size: 0.9em;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.levels-card {
+  position: relative;
+}
+
+.levels-toggle {
+  position: absolute;
+  top: 46px;
+  right: 18px;
+}
+
+.levels-edit {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.price-bar {
+  position: relative;
+  /* Room for the labels above the track (and below, when crowded). */
+  padding: 46px 0 8px;
+  margin: 4px 6px;
+}
+
+.price-bar.two-rows {
+  padding-bottom: 46px;
+}
+
+.pb-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.pb-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.pb-loss {
+  background: color-mix(in srgb, var(--neg) 55%, transparent);
+  border-radius: 999px 0 0 999px;
+}
+
+.pb-win {
+  background: color-mix(in srgb, var(--pos) 55%, transparent);
+  border-radius: 0 999px 999px 0;
+}
+
+.pb-mark {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--text);
+  transform: translate(-50%, -50%);
+}
+
+.pb-stop {
+  background: var(--neg);
+}
+
+.pb-tp1,
+.pb-tp2 {
+  background: var(--pos);
+}
+
+.pb-exit {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.pb-exit.pos {
+  background: var(--pos);
+}
+
+.pb-exit.neg {
+  background: var(--neg);
+}
+
+.pb-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.pb-label.above {
+  top: 0;
+}
+
+.pb-label.below {
+  bottom: 0;
+}
+
+.pb-name {
+  font-size: 0.78em;
+  color: var(--muted);
+}
+
+.pb-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-label-exit .pb-name {
+  color: inherit;
+}
